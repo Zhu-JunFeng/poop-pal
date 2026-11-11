@@ -1,0 +1,10 @@
+{
+  "run": "commerce_7dbc622a",
+  "checks": [
+    "payment disabled: no purchase controls or fake orders",
+    "ordinary account cannot access task operations",
+    "operator sees inactive catalog and order query",
+    "operations health reports actual persisted task failure",
+    "administrator retries failed task with audit"
+  ]
+}

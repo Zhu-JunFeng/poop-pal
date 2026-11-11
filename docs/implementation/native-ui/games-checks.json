@@ -1,0 +1,9 @@
+{
+  "run": "games_923a1056",
+  "checks": [
+    "native future prediction locks once daily",
+    "native hit and sample-insufficient weather",
+    "privacy change hides hit feedback",
+    "21-entry collection, daily window and zero-settlement board"
+  ]
+}

@@ -1,0 +1,6 @@
+import {Lease} from '../src/lease';
+describe('renewable worker lease',()=>{
+ test('only owner acquires and renews; release compares owner',async()=>{const redis={set:jest.fn().mockResolvedValue('OK'),eval:jest.fn().mockResolvedValue(1)};const lease=await Lease.acquire(redis as any,'test');expect(lease).not.toBeNull();await lease!.renew();expect(()=>lease!.assert()).not.toThrow();await lease!.release();expect(redis.eval.mock.calls[1][0]).toContain("redis.call('get'");});
+ test('lost lock fences further work and never assumes reacquisition',async()=>{const redis={set:jest.fn().mockResolvedValue('OK'),eval:jest.fn().mockResolvedValue(0)};const lease=await Lease.acquire(redis as any,'test');await lease!.renew();expect(()=>lease!.assert()).toThrow('LeaseLost');await lease!.release();});
+ test('redis failure fences work; occupied lock does not run',async()=>{const redis={set:jest.fn().mockResolvedValue(null),eval:jest.fn().mockRejectedValue(Error('offline'))};expect(await Lease.acquire(redis as any,'test')).toBeNull();redis.set.mockResolvedValue('OK');const lease=await Lease.acquire(redis as any,'test');await lease!.renew();expect(()=>lease!.assert()).toThrow();await expect(lease!.release()).rejects.toThrow();});
+});

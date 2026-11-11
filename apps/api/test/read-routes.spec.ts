@@ -1,0 +1,2 @@
+import {independentRead} from '../src/read-routes';
+test('only audited reads bypass the settlement writer lock',()=>{expect(independentRead('GET','/records')).toBe(true);expect(independentRead('GET','/me')).toBe(true);for(const path of ['/hall/overview','/games/collection','/daily/fortune','/games/board/x','/teams/mine'])expect(independentRead('GET',path)).toBe(false);expect(independentRead('POST','/records')).toBe(false);expect(independentRead('DELETE','/me')).toBe(false);});

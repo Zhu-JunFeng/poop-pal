@@ -1,4 +1,4 @@
-# 通通 · 可运行的 Beta 实现
+# 通通派对 · 可运行的 Beta 实现
 
 原生微信小程序 + NestJS + Prisma + PostgreSQL + Redis。已实现记录、搭子、队伍、大厅、成长、周报、人格测试和四种卡片。
 

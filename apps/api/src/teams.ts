@@ -1,3 +1,4 @@
+import { membership } from './membership';
 import { reward, appearance, dailyPrizes, seasonPrizes } from './rewards';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -14,8 +15,14 @@ export class Teams {
     async access(tx: Tx, id: string, userId: string, owner = false) { const t = await tx.team.findFirst({ where: { id, disbandedAt: null } }); if (!t || !await tx.teamMember.findFirst({ where: { teamId: id, userId, leftAt: null } }))
         throw notFound(); if (owner && t.ownerId !== userId)
         throw new BizError(403, 3002, '只有队长可以操作'); return t; }
-    async active(tx: Tx, userId: string) { const ms = await tx.teamMember.findMany({ where: { userId, leftAt: null } }); return tx.team.findMany({ where: { id: { in: ms.map(m => m.teamId) }, disbandedAt: null } }); }
-    async add(tx: Tx, teamId: string, userId: string, now: Date) { const t = await tx.team.findUniqueOrThrow({ where: { id: teamId } }); const current = await this.active(tx, userId); ensure(!current.some(x => x.type === t.type), '已有同类型队伍', 'TEAM_TYPE_CONFLICT'); const count = await tx.teamMember.count({ where: { teamId, leftAt: null } }); ensure(count < (t.type === 'couple' ? 2 : 8), '队伍已满', 'TEAM_FULL'); await tx.teamMember.create({ data: { teamId, userId, type: t.type, joinedAt: now } }); await this.assign(tx, teamId, now); for (const mem of await tx.teamMember.findMany({ where: { teamId, leftAt: null } }))
+    async active(tx: Tx, userId: string) { const ms = await tx.teamMember.findMany({ where: { userId, leftAt: null } }); return tx.team.findMany({ where: { id: { in: ms.map(m => m.teamId) }, disbandedAt: null },orderBy:[{createdAt:'asc'},{id:'asc'}] }); }
+    async capacity(tx:Tx,userId:string,type:string,now:Date){
+        await tx.$queryRaw`SELECT id FROM "user" WHERE id=${userId}::uuid FOR UPDATE`;
+        const user=await tx.user.findUnique({where:{id:userId}});ensure(user&&!user.deletedAt,'账号不可用');
+        const count=await tx.teamMember.count({where:{userId,type,leftAt:null}}),limit=type==='couple'?1:(await membership(tx,userId,now)).palCapacity;
+        ensure(count<limit,'已达到当前权益的队伍数量；已有队伍会保留','TEAM_TYPE_CONFLICT');return {count,limit};
+    }
+    async add(tx: Tx, teamId: string, userId: string, now: Date) { const t = await tx.team.findUniqueOrThrow({ where: { id: teamId } }); await this.capacity(tx,userId,t.type,now); ensure(!await tx.teamMember.findFirst({where:{teamId,userId,leftAt:null}}),'已经在队伍中'); const count = await tx.teamMember.count({ where: { teamId, leftAt: null } }); ensure(count < (t.type === 'couple' ? 2 : 8), '队伍已满', 'TEAM_FULL'); await tx.teamMember.create({ data: { teamId, userId, type: t.type, joinedAt: now } }); await this.assign(tx, teamId, now); for (const mem of await tx.teamMember.findMany({ where: { teamId, leftAt: null } }))
         await this.growth.unlock(tx, mem.userId, 'G01', now); return t; }
     async assign(tx: Tx, teamId: string, now: Date) {
         const n = await tx.teamMember.count({ where: { teamId, leftAt: null } });
@@ -85,6 +92,15 @@ export class Teams {
         await tx.teamDaily.upsert({ where: { teamId_dayKey: { teamId, dayKey: day } }, create: { teamId, dayKey: day, ...result, memberScores: result.memberScores as unknown as Prisma.InputJsonValue }, update: { ...result, memberScores: result.memberScores as unknown as Prisma.InputJsonValue } });
         return result;
     }
+    async closeBosses(tx:Tx,now:Date){
+        const start=await tx.config.findUnique({where:{key:'bossSettlementStart'}});if(!start)return;
+        const first=weekKeyOf(dayKeyOf(new Date(String(start.value)))),current=weekKeyOf(dayKeyOf(now));
+        for(const b of await tx.boss.findMany({where:{weekKey:{gte:first,lt:current},settledAt:null}})){
+            const outcome=Number(b.damage)>=Number(b.hp)?'defeated':'escaped';
+            const done=await tx.boss.updateMany({where:{teamId:b.teamId,weekKey:b.weekKey,settledAt:null},data:{settledAt:dayStart(addDays(b.weekKey,7)),outcome}});
+            if(done.count)await tx.hallEvent.create({data:{teamId:b.teamId,kind:'boss_result',text:outcome==='defeated'?'小队拿下了本周小怪兽，记得收下纪念。':'差点就赢了，下周继续按自己的节奏来。',createdAt:now}});
+        }
+    }
     async boss(tx: Tx, teamId: string, now: Date) {
         const wk = weekKeyOf(dayKeyOf(now));
         const ms = await tx.teamMember.findMany({ where: { teamId, leftAt: null } });
@@ -94,6 +110,7 @@ export class Teams {
             const v2=!!effective&&wk>=String(effective.value);
             boss = await tx.boss.create({ data: { teamId, weekKey: wk, hp: v2?7*ms.length:60 + 10 * ms.length,ruleVersion:v2?'boss-v2':'boss-v1' } });
         }
+        if(boss.claimed||boss.settledAt)return {...boss,hp:Number(boss.hp),damage:Number(boss.damage),killed:Number(boss.damage)>=Number(boss.hp)};
         const rs = await tx.record.findMany({ where: { userId: { in: ms.map(m => m.userId) }, counted: true, dayKey: { gte: wk, lte: dayKeyOf(now) } }, orderBy: { ts: 'asc' } });
         const keys = new Set<string>();
         let damage = 0;
@@ -136,8 +153,10 @@ export class Teams {
         }
         const daily = await this.score(tx, id, dayKeyOf(now));
         const boss = await this.boss(tx, id, now);
+        const previous=await tx.boss.findFirst({where:{teamId:id,weekKey:{lt:boss.weekKey}},orderBy:{weekKey:'desc'}});
+        const previousBoss=previous?{...previous,hp:Number(previous.hp),damage:Number(previous.damage),killed:Number(previous.damage)>=Number(previous.hp)}:null;
         const days = await tx.teamDaily.findMany({ where: { teamId: id, dayKey: { gte: weekKeyOf(dayKeyOf(now)) } }, orderBy: { dayKey: 'asc' } });
-        return { appearance:await appearance(tx,userId,now,id), team: { ...team, seasonPoints: Number(team.seasonPoints), tier: tierOf('team', Number(team.seasonPoints)), crest: crest(team.crestSeed) }, members, todaySummary: { s: daily.s, k: daily.k, fullAttendance: daily.fullAttendance }, boss, days: days.map(d => ({ dayKey: d.dayKey, s: Number(d.s) })), relay: await this.relay(tx, id, now), applications: team.ownerId === userId ? await tx.teamApplication.findMany({ where: { teamId: id, status: 'pending' } }) : [] };
+        return { appearance:await appearance(tx,userId,now,id), team: { ...team, seasonPoints: Number(team.seasonPoints), tier: tierOf('team', Number(team.seasonPoints)), crest: crest(team.crestSeed) }, members, todaySummary: { s: daily.s, k: daily.k, fullAttendance: daily.fullAttendance }, boss, previousBoss, days: days.map(d => ({ dayKey: d.dayKey, s: Number(d.s) })), relay: await this.relay(tx, id, now), applications: team.ownerId === userId ? await tx.teamApplication.findMany({ where: { teamId: id, status: 'pending' } }) : [] };
     }
     async settle(tx: Tx, day: string, now: Date) {
         ensure(day < dayKeyOf(now), '只能结算已结束的业务日');

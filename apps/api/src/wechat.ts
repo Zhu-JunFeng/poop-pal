@@ -1,3 +1,5 @@
+import {metrics} from './monitoring';
+import { sealSession,sessionCacheKey } from './payment-adapter';
 import { Injectable } from '@nestjs/common';
 import { Db } from './db';
 import { config } from './config';
@@ -7,8 +9,7 @@ export class Wechat {
     constructor(private db: Db) {}
     private access = '';
     private expires = 0;
-    async json(url: string, body?: unknown) { const r = await fetch(url, { method: body ? 'POST' : 'GET', body: body ? JSON.stringify(body) : undefined, headers: body ? { 'Content-Type': 'application/json' } : undefined, signal: AbortSignal.timeout(8000) }); if (!r.ok)
-        throw new BizError(503, 5000, '微信服务暂不可用'); return await r.json() as Record<string, unknown>; }
+    async json(url:string,body?:unknown){const start=Date.now();let failed=true;try{const r=await fetch(url,{method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,headers:body?{'Content-Type':'application/json'}:undefined,signal:AbortSignal.timeout(8000)});if(!r.ok)throw new BizError(503,5000,'微信服务暂不可用');const text=await r.text(),data=(text?JSON.parse(text):{}) as Record<string,unknown>;failed=data.errcode!==undefined&&data.errcode!==0;return data;}finally{metrics.observe('wechat',Date.now()-start,failed);}}
     async login(code: string) {
         if (config.WX_MOCK === 'true') {
             if (!/^local:[a-zA-Z0-9_-]{1,40}$/.test(code))
@@ -18,6 +19,7 @@ export class Wechat {
         const r = await this.json(`https://api.weixin.qq.com/sns/jscode2session?appid=${config.WX_APPID}&secret=${config.WX_SECRET}&js_code=${encodeURIComponent(code)}&grant_type=authorization_code`);
         if (typeof r.openid !== 'string')
             throw new BizError(401, 2001, '登录已过期');
+        if(typeof r.session_key==='string')await this.db.redis.set(sessionCacheKey(r.openid),sealSession(r.session_key),'EX',86400);
         return r.openid;
     }
     async token() { if (Date.now() < this.expires)

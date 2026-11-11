@@ -1,0 +1,19 @@
+import {Prisma,User} from '@prisma/client';import {createHmac} from 'node:crypto';import {config} from './config';import {dayKeyOf,dayStart,addDays,SHAPES} from './domain';import {Teams} from './teams';import {reward} from './rewards';
+type Tx=Prisma.TransactionClient;const content=require('@tongtong/shared/src/games-v1.json');
+export function blindHour(userId:string,day:string){const n=parseInt(createHmac('sha256',config.JWT_SECRET).update('blind-v1:'+userId+':'+day).digest('hex').slice(0,8),16);return content.blindWindow.startHours[n%content.blindWindow.startHours.length] as number;}
+export class Collection {
+ constructor(private teams:Teams){}
+ async start(tx:Tx){const c=await tx.config.findUnique({where:{key:'gamesV1Start'}});return c?new Date(String(c.value)):null;}
+ async mine(tx:Tx,u:User,now:Date){const start=await this.start(tx),rows=await tx.record.findMany({where:{userId:u.id},orderBy:{ts:'asc'}}),items=[];
+  for(let shape=1;shape<=7;shape++){const base=rows.filter(r=>r.shape===shape),fresh=start?base.filter(r=>r.counted&&!r.isBackfill&&r.ts>=start):[];for(let variant=0;variant<=2;variant++){const threshold=variant?content.collection.thresholds[variant-1]:1,progress=variant?fresh.length:base.length,source=variant?fresh:base,entryId=`shape-${shape}-${variant}`,old=await tx.collectionEntry.findUnique({where:{userId_entryId:{userId:u.id,entryId}}});const unlockedAt=progress>=threshold?(old?.unlockedAt||source[threshold-1].ts):null;await tx.collectionEntry.upsert({where:{userId_entryId:{userId:u.id,entryId}},create:{userId:u.id,entryId,progress,unlockedAt},update:{progress,unlockedAt}});items.push({entryId,shape,variant,name:(variant?content.collection.variantNames[variant-1]+'·':'')+SHAPES[shape-1].name,progress,threshold,unlockedAt});}}
+  const day=dayKeyOf(now),hour=blindHour(u.id,day),from=new Date(day+`T${String(hour).padStart(2,'0')}:00:00+08:00`),to=new Date(+from+3600000),hit=start&&rows.find(r=>r.counted&&!r.isBackfill&&r.ts>=start&&r.ts>=from&&r.ts<to&&r.ts<=now);const entryId='blind:'+day;
+  if(hit)await tx.collectionEntry.upsert({where:{userId_entryId:{userId:u.id,entryId}},create:{userId:u.id,entryId,progress:1,unlockedAt:hit.ts},update:{}});
+  const blind=await tx.collectionEntry.findUnique({where:{userId_entryId:{userId:u.id,entryId}}});return {version:'games-v1',items,unlocked:items.filter(i=>i.unlockedAt).length,total:21,window:{from,to,time:`${String(hour).padStart(2,'0')}:00–${String(hour+1).padStart(2,'0')}:00`,collected:!!blind?.unlockedAt,text:content.blindWindow.copy},blindDays:await tx.collectionEntry.count({where:{userId:u.id,entryId:{startsWith:'blind:'},unlockedAt:{not:null}}})};
+ }
+ async board(tx:Tx,u:User,teamId:string,now:Date){const team=await this.teams.access(tx,teamId,u.id),start=await this.start(tx),weeks=await tx.teamWeekly.findMany({where:{teamId,settled:true},orderBy:{weekKey:'asc'}});let points=0;const crossings:Array<{lap:number;at:Date}>=[];
+  for(const week of weeks){const before=Math.floor(points/6000);points=Math.round((points+Number(week.points))*100)/100;const after=Math.floor(points/6000),at=dayStart(addDays(week.weekKey,7));for(let lap=before+1;lap<=after;lap++)crossings.push({lap,at});}
+  const steps=Math.floor(points/300);await tx.boardProgress.upsert({where:{teamId},create:{teamId,steps,points},update:{steps,points}});
+  const members=await tx.teamMember.findMany({where:{teamId,leftAt:null}});for(const lap of crossings)if(start&&lap.at>=start&&lap.at<=now)for(const m of members)if(m.joinedAt<lap.at)await reward(tx,m.userId,'theme-ticket',`board:${teamId}:${lap.lap}`,lap.at,now);
+  return {version:'games-v1',teamName:team.name,steps,points,position:steps%20,laps:Math.floor(steps/20),nextStepPoints:Math.round((300-(points%300))*100)/100,events:content.board.events,source:'仅使用已完成周结算的队伍积分，不含赛季继承；棋盘不反向增加排名分'};
+ }
+}

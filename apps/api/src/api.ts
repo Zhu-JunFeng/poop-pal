@@ -1,9 +1,20 @@
+import {metrics,operationalHealth,logPath} from './monitoring';
+import {track,joinScene} from './sharing';
+import {lockRecord} from './record-lock';
+import {independentRead} from './read-routes';
 import { All, Controller, Req, Res } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { Prisma, User } from '@prisma/client';
 import { randomUUID, createHash } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
+import { Payments } from './payments';
+import { PaymentAdapter,paymentConfig } from './payment-adapter';
+import { PaymentFlow } from './payment-flow';
+import { membership } from './membership';
+import { PersonalReports } from './personal-reports';
+import { Collection } from './collection';
+import { Predictions } from './predictions';
 import { inventory, equip, redeem, appearance, reward } from './rewards';
 import { captureSignal } from './risk';
 import { Moderation } from './moderation';
@@ -21,8 +32,8 @@ import { Teams } from './teams';
 import { Records } from './records';
 import { config } from './config';
 import { BizError, ensure, notFound } from './errors';
-import { settingsDto, teamDto, codeDto, uuid } from './validation';
-import { content, dayKeyOf, addDays, visibleStreak, rescueAvailable, tierOf, persona, personaV2, personaV2Content, weekKeyOf } from './domain';
+import { settingsDto, teamDto, codeDto, uuid, recordDto } from './validation';
+import { content, dayKeyOf, dayStart, addDays, visibleStreak, rescueAvailable, tierOf, persona, personaV2, personaV2Content, weekKeyOf } from './domain';
 type Tx = Prisma.TransactionClient;
 const safeUser = (u: User) => ({ id: u.id, nickname: u.nickname, inviteCode: u.inviteCode, personaCode: u.personaCode, birthday: u.birthday });
 const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
@@ -57,9 +68,11 @@ export class Api {
                 await this.db.redis.ping();
                 return res.json({ code: 0, message: 'ok', data: { db: 'ok', redis: 'ok', env: config.APP_ENV }, requestId });
             }
+            if(path==='/payments/webhook'&&req.path.startsWith('/api/v1/')){const flow=new PaymentFlow(this.db,this.wx);return res.type('text/plain').send(method==='GET'?flow.challenge(req.query):await flow.push(req.query,req.body,new Date()));}
             if (!req.path.startsWith('/api/v1/'))
                 throw notFound();
-            const publicRoute = (method === 'POST' && ['/auth/login', '/auth/refresh'].includes(path)) || (method === 'GET' && (path.startsWith('/scene/') || path.startsWith('/exports/')));
+            const sceneEvent=path.match(/^\/scene\/([a-zA-Z0-9_-]{1,32})\/events$/);
+            const publicRoute = (method==='POST'&&!!sceneEvent)||(method === 'POST' && ['/auth/login', '/auth/refresh'].includes(path)) || (method === 'GET' && (path.startsWith('/scene/') || path.startsWith('/exports/')));
             const u = publicRoute ? null : await this.auth((req.headers.authorization || '').replace(/^Bearer /, ''));
             const now = await this.db.now();
             const bucket = `limit:${u?.id || req.ip}:${method === 'GET' ? 'r' : 'w'}:${Math.floor(Date.now() / 60000)}`;
@@ -68,6 +81,7 @@ export class Api {
                 await this.db.redis.expire(bucket, 65);
             if (hits > (method === 'GET' ? 60 : 20))
                 throw new BizError(429, 3003, '稍后再试');
+            if(sceneEvent&&method==='POST'){const body=z.object({action:z.enum(['open','test_done'])}).strict().parse(req.body),key=z.string().regex(/^[\w-]{8,100}$/).parse(req.header('Idempotency-Key'));const value=await this.db.$transaction(tx=>track(tx,sceneEvent[1],body.action,key));return res.json({code:0,message:'ok',data:value,requestId});}
             if (method === 'GET' && path.startsWith('/exports/')) {
                 const file = await this.db.$transaction(async tx => {
                     // Serialize revocation with account/history deletion.
@@ -79,6 +93,10 @@ export class Api {
                 res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
                 return res.type(file.format === 'csv' ? 'text/csv; charset=utf-8' : 'application/json; charset=utf-8').send(file.body);
             }
+            const opsPay=path.match(/^\/ops\/orders\/([^/]+)\/(refresh|refund)$/);
+            if(opsPay&&method==='POST'){ensure(!!req.header('Idempotency-Key'),'缺少请求标识');const role=await this.db.operator.findUnique({where:{userId:u!.id}});ensure(role?.role==='admin','仅管理员可操作订单');const id=uuid.parse(opsPay[1]),flow=new PaymentFlow(this.db,this.wx);let result;if(opsPay[2]==='refund')result=await flow.refund(u!.id,id,req.body,now);else{const order=await this.db.order.findUniqueOrThrow({where:{id}});result=await flow.refresh(order.userId,id,now);await this.db.auditLog.create({data:{actor:u!.id,action:'payment.reconcile',targetId:id,detail:{status:result.status},createdAt:now}});}return res.json({code:0,message:'ok',data:result,requestId});}
+            const payRefresh=path.match(/^\/payments\/orders\/([^/]+)\/refresh$/);
+            if(payRefresh&&method==='POST'){ensure(!!req.header('Idempotency-Key'),'缺少请求标识');const result=await new PaymentFlow(this.db,this.wx).refresh(u!.id,uuid.parse(payRefresh[1]),now);return res.json({code:0,message:'ok',data:result,requestId});}
             let data: unknown;
             if (path === '/auth/login' && method === 'POST') {
                 const b = z.object({ code: z.string().min(1).max(200), installId:z.string().min(8).max(100).optional() }).strict().parse(req.body);
@@ -112,13 +130,16 @@ export class Api {
                     throw new BizError(400, 1001, '请求标识无效');
                 const fingerprint = createHash('sha256').update(method + req.originalUrl + JSON.stringify(req.body || {})).digest('hex');
                 const fullKey = `${user.id}:${key}`;
-                // Serialize state transitions in Beta. The lock and idempotency response commit atomically.
+                // Pure reads use a consistent snapshot and do not queue behind settlement writes.
+                const readOnly=independentRead(method,path);
+                const recordWrite=method==='POST'&&['/records','/records/backfill'].includes(path);
+                if(recordWrite){const input=recordDto.parse(req.body);await this.wx.check(input.note||'',user.openid);}
                 data = await this.db.$transaction(async (tx) => {
-                    await tx.$executeRaw `SELECT pg_advisory_xact_lock(734822)`;
+                    if(recordWrite)await lockRecord(tx,user.id);else if(!readOnly)await tx.$executeRaw `SELECT pg_advisory_xact_lock(734822)`;
                     const current = await tx.user.findUniqueOrThrow({ where: { id: user.id } });
                     if (current.deletedAt || current.tokenVersion !== user.tokenVersion)
                         throw new BizError(401, 2001, '登录已过期');
-                    if (!current.lastActiveAt || +now-+current.lastActiveAt>=60000) await tx.user.update({where:{id:current.id},data:{lastActiveAt:now}});
+                    if (!readOnly&&(!current.lastActiveAt || +now-+current.lastActiveAt>=60000)) await tx.user.update({where:{id:current.id},data:{lastActiveAt:now}});
                     if (mutable) {
                         const cached = await tx.idempotency.findUnique({ where: { key: fullKey } });
                         if (cached && cached.expiresAt > now) {
@@ -126,12 +147,13 @@ export class Api {
                             return cached.response;
                         }
                     }
-                    const value = await this.dispatch(tx, method, path, req.body || {}, req.query, current, now);
+                    const value = await this.dispatch(tx, method, path, req.body || {}, req.query, current, now,recordWrite);
                     if (mutable && path !== '/me/account' && path !== '/me/records') {
                         await tx.idempotency.upsert({ where: { key: fullKey }, create: { key: fullKey, userId: user.id, fingerprint, response: json(value), expiresAt: new Date(+now + 86400000) }, update: { fingerprint, response: json(value), expiresAt: new Date(+now + 86400000) } });
                     }
                     return value;
-                }, { timeout: 20000, maxWait: 20000 });
+                }, { timeout: 20000, maxWait: 20000, isolationLevel:readOnly?'RepeatableRead':'ReadCommitted' });
+                if(readOnly)await this.db.user.updateMany({where:{id:user.id,deletedAt:null,OR:[{lastActiveAt:null},{lastActiveAt:{lte:new Date(+now-60000)}}]},data:{lastActiveAt:now}});
                 if (path.startsWith('/hall')) {
                     await this.db.redis.zadd('online:global', +now, user.id);
                     await this.db.redis.zremrangebyscore('online:global', '-inf', +now - 300000);
@@ -155,10 +177,11 @@ export class Api {
             return res.status(e.status).json({ code: e.code, message: e.message, data: e.subCode ? { subCode: e.subCode } : null, requestId });
         }
         finally {
-            console.log(JSON.stringify({ requestId, method: req.method, path: req.path, status: res.statusCode, cost: Date.now() - start }));
+            metrics.observe('api',Date.now()-start,res.statusCode>=500);
+            console.log(JSON.stringify({ requestId, method: req.method, path: logPath(req.path), status: res.statusCode, cost: Date.now() - start }));
         }
     }
-    async dispatch(tx: Tx, method: string, path: string, b: Record<string, unknown>, q: Request['query'], u: User, now: Date): Promise<unknown> {
+    async dispatch(tx: Tx, method: string, path: string, b: Record<string, unknown>, q: Request['query'], u: User, now: Date, noteReviewed=false): Promise<unknown> {
         if (path === '/buddies/link' && method === 'POST') return this.social.invite(tx, u, b, now);
         if (path === '/buddies/link/accept' && method === 'POST') return this.social.accept(tx, u, b, now);
         if (path === '/me/exports' && method === 'POST') return this.exports.create(tx, u.id, b, now);
@@ -223,9 +246,9 @@ export class Api {
             return this.records.clear(tx, u.id, now);
         }
         if (path === '/records' && method === 'POST')
-            return this.records.create(tx, u, b, now);
+            return this.records.create(tx, u, b, now,false,noteReviewed);
         if (path === '/records/backfill' && method === 'POST')
-            return this.records.create(tx, u, b, now, true);
+            return this.records.create(tx, u, b, now, true,noteReviewed);
         if (['/records', '/records/today'].includes(path) && method === 'GET') {
             const limit = z.coerce.number().int().min(1).max(50).parse(q.limit || 20);
             const cursor = q.cursor ? uuid.parse(q.cursor) : undefined;
@@ -306,11 +329,11 @@ export class Api {
         if (path === '/teams/names' && method === 'GET') return this.teamOperations.names();
         if (path === '/teams/mine' && method === 'GET') {
             const all = await this.teams.active(tx, u.id);
-            return { pal: all.find(t => t.type === 'pal') || null, couple: all.find(t => t.type === 'couple') || null };
+            return { palTeams:all.filter(t=>t.type==='pal'),membership:await membership(tx,u.id,now), pal: all.find(t => t.type === 'pal') || null, couple: all.find(t => t.type === 'couple') || null };
         }
         if (path === '/teams' && method === 'POST') {
             const data = teamDto.parse(b);
-            ensure(!(await this.teams.active(tx, u.id)).some(t => t.type === data.type), '已有同类型队伍', 'TEAM_TYPE_CONFLICT');
+            await this.teams.capacity(tx,u.id,data.type,now);
             await this.wx.check(data.name, u.openid);
             const t = await tx.team.create({ data: { ...data, ownerId: u.id, code: await this.teams.code(tx), codeExpireAt: new Date(+now + 86400000), crestSeed: Math.floor(Math.random() * 4096), createdAt: now } });
             await tx.teamMember.create({ data: { teamId: t.id, userId: u.id, type: t.type, role: 'owner', joinedAt: now } });
@@ -324,17 +347,19 @@ export class Api {
             return { name: t.name, type: t.type, crestSeed: t.crestSeed, count: await tx.teamMember.count({ where: { teamId: t.id, leftAt: null } }), requireApproval: t.requireApproval || t.type === 'couple' };
         }
         if (path === '/teams/join' && method === 'POST') {
-            const { code } = codeDto.parse(b);
+            const { code,scene } = codeDto.extend({scene:z.string().min(1).max(32).optional()}).parse(b);
+            const sourceScene=await joinScene(tx,scene,code);
             const t = await tx.team.findFirst({ where: { code, codeExpireAt: { gt: now }, disbandedAt: null } });
             if (!t)
                 throw notFound();
             const approval = t.requireApproval || t.type === 'couple';
             if (approval) {
-                ensure(!(await this.teams.active(tx, u.id)).some(x => x.type === t.type), '已有同类型队伍', 'TEAM_TYPE_CONFLICT');
-                await tx.teamApplication.upsert({ where: { teamId_userId: { teamId: t.id, userId: u.id } }, create: { teamId: t.id, userId: u.id }, update: { status: 'pending' } });
+                await this.teams.capacity(tx,u.id,t.type,now);
+                await tx.teamApplication.upsert({ where: { teamId_userId: { teamId: t.id, userId: u.id } }, create: { teamId: t.id, userId: u.id,scene:sourceScene }, update: { status: 'pending',scene:sourceScene } });
             }
             else
                 await this.teams.add(tx, t.id, u.id, now);
+            if(!approval&&sourceScene)await track(tx,sourceScene,'join',u.id+':'+t.id);
             return { team: { id: t.id, name: t.name }, needApproval: approval };
         }
         m = match(/^\/teams\/([^/]+)(?:\/(.*))?$/);
@@ -399,6 +424,7 @@ export class Api {
                 if (data.accept)
                     await this.teams.add(tx, id, data.userId, now);
                 await tx.teamApplication.update({ where: { id: a.id }, data: { status: data.accept ? 'accepted' : 'rejected' } });
+                if(data.accept&&a.scene&&await tx.share.findUnique({where:{scene:a.scene}}))await track(tx,a.scene,'join',a.userId+':'+id);
                 return { ok: true };
             }
             if (['kick', 'transfer'].includes(action) && method === 'POST') {
@@ -420,13 +446,20 @@ export class Api {
                 return { ok: true };
             }
             if (action === 'boss/claim' && method === 'POST') {
-                const boss = await this.teams.boss(tx, id, now);
+                const input=z.object({weekKey:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).strict().parse(b);
+                const currentWeek=weekKeyOf(day);
+                let boss;
+                if(input.weekKey&&input.weekKey!==currentWeek){const old=await tx.boss.findUnique({where:{teamId_weekKey:{teamId:id,weekKey:input.weekKey}}});ensure(old&&old.settledAt&&old.outcome==='defeated','该周没有可领取的已结算Boss奖励');boss={...old,killed:true};}
+                else boss=await this.teams.boss(tx,id,now);
                 ensure(boss.killed, 'Boss还没击破', 'BOSS_NOT_KILLED');
                 if (!boss.claimed) {
                     await tx.boss.update({ where: { teamId_weekKey: { teamId: id, weekKey: boss.weekKey } }, data: { claimed: true } });
-                    for (const mem of await tx.teamMember.findMany({ where: { teamId: id, leftAt: null } })) {
+                    const end=dayStart(addDays(boss.weekKey,7));
+                    const members=await tx.teamMember.findMany({where:{teamId:id,...(boss.settledAt?{joinedAt:{lt:end},OR:[{leftAt:null},{leftAt:{gte:end}}]}:{leftAt:null})},distinct:['userId']});
+                    for (const mem of members) {
+                        const recipient=await tx.user.findUnique({where:{id:mem.userId}});if(!recipient||recipient.deletedAt)continue;
                         await this.growth.unlock(tx, mem.userId, 'G06', now);
-                        const latest=await tx.record.findFirst({where:{userId:mem.userId,counted:true,dayKey:{gte:boss.weekKey}},orderBy:{ts:'desc'}});
+                        const latest=await tx.record.findFirst({where:{userId:mem.userId,counted:true,dayKey:{gte:boss.weekKey,lt:addDays(boss.weekKey,7)}},orderBy:{ts:'desc'}});
                         if(latest)await reward(tx,mem.userId,['boss-cheer','boss-cool','boss-heart'][parseInt(createHash('sha256').update(id+boss.weekKey+mem.userId).digest('hex').slice(0,8),16)%3],`boss:${id}:${boss.weekKey}`,latest.ts,now);
                         await tx.entitlement.create({ data: { userId: mem.userId, productId: `sticker_${Math.floor(Math.random() * 8) + 1}`, sourceKey: `boss:${id}:${boss.weekKey}:${mem.userId}` } });
                     }
@@ -435,7 +468,7 @@ export class Api {
             }
         }
         if (path === '/hall/overview' && method === 'GET') {
-            await this.teams.snapshot(tx, now);
+            await this.hall.context(tx,u.id,now);
             return this.teams.hall(tx, u.id, now);
         }
         if (path === '/hall/leaderboard' && method === 'GET') return this.hall.leaderboard(tx,u.id,q,now);
@@ -455,6 +488,23 @@ export class Api {
         if(m&&method==='POST')return this.moderation.appeal(tx,u,uuid.parse(m[1]),b,now);
         m=path.match(/^\/ops\/cases\/([^/]+)\/resolve$/);
         if(m&&method==='POST')return this.moderation.resolve(tx,u,uuid.parse(m[1]),b,now);
+        if(path==='/ops/products'&&method==='GET'){await this.moderation.access(tx,u.id);return {items:await tx.product.findMany({orderBy:{id:'asc'}})};}
+        m=path.match(/^\/ops\/products\/([^/]+)$/);if(m&&method==='PATCH'){ensure((await this.moderation.access(tx,u.id)).role==='admin','仅管理员可管理商品');const update=z.object({active:z.boolean(),priceFen:z.number().int().min(100).max(100000)}).strict().parse(b);const result=await tx.product.update({where:{id:m[1]},data:update});await tx.auditLog.create({data:{actor:u.id,action:'product.update',targetId:m[1],detail:update,createdAt:now}});return result;}
+        if(path==='/ops/orders'&&method==='GET'){await this.moderation.access(tx,u.id);return {items:await tx.order.findMany({orderBy:{createdAt:'desc'},take:100}),refunds:await tx.refundRequest.findMany({orderBy:{createdAt:'desc'},take:100})};}
+        if(path==='/payments/catalog'&&method==='GET')return {enabled:paymentConfig().enabled,...await new Payments().catalog(tx)};
+        if(path==='/payments/orders'&&method==='GET')return new Payments().list(tx,u.id);
+        if(path==='/payments/orders'&&method==='POST'){const adapter=new PaymentAdapter(this.db,this.wx),cfg=adapter.ready();const order=await new Payments().create(tx,u,b,now,cfg.environment);return {orderId:order.id,parameters:await adapter.parameters(order,u.openid)};}
+        if(path==='/ops/health'&&method==='GET'){await this.moderation.access(tx,u.id);return operationalHealth(tx,now);}
+        if(path==='/ops/tasks'&&method==='GET'){await this.moderation.access(tx,u.id);return {items:await tx.backgroundTask.findMany({orderBy:{updatedAt:'desc'},take:100})};}
+        m=path.match(/^\/ops\/tasks\/([^/]+)\/retry$/);if(m&&method==='POST'){const role=await this.moderation.access(tx,u.id);ensure(role.role==='admin','仅管理员可以重试任务');const key=decodeURIComponent(m[1]);const task=await tx.backgroundTask.findUnique({where:{key}});ensure(task&&['failed','retry'].includes(task.status),'仅可重试失败任务');await tx.backgroundTask.update({where:{key},data:{status:'queued',attempts:0,nextRunAt:now,leaseUntil:null,error:null}});await tx.auditLog.create({data:{actor:u.id,action:'task.retry',targetId:key,detail:{kind:task.kind},createdAt:now}});return {queued:true};}
+        if(path==='/me/reports/personal'&&method==='GET')return new PersonalReports().list(tx,u,now);
+        if(path==='/me/reports/personal'&&method==='POST')return new PersonalReports().create(tx,u,b,now);
+        m=path.match(/^\/me\/reports\/personal\/([^/]+)$/);if(m&&method==='GET')return new PersonalReports().get(tx,u,uuid.parse(m[1]),now);
+        if(path==='/games/collection'&&method==='GET')return new Collection(this.teams).mine(tx,u,now);
+        m=path.match(/^\/games\/board\/([^/]+)$/);if(m&&method==='GET')return new Collection(this.teams).board(tx,u,uuid.parse(m[1]),now);
+        if(path==='/games/predictions'&&method==='GET')return new Predictions(this.teams,this.records).list(tx,u,now);
+        if(path==='/games/predictions'&&method==='POST')return new Predictions(this.teams,this.records).create(tx,u,b,now);
+        if(path==='/games/weather'&&method==='GET')return new Predictions(this.teams,this.records).weather(tx,u,now);
         if (path === '/me/inventory' && method==='GET')return inventory(tx,u.id,now);
         if (path === '/me/equipment' && method==='POST')return equip(tx,u.id,b,now);
         if (path === '/me/redeem' && method==='POST')return redeem(tx,u.id,b,now);
@@ -487,7 +537,7 @@ export class Api {
         if (path === '/persona/result' && method === 'GET')
             return (await tx.testResult.findUnique({ where: { userId: u.id } }))?.result || null;
         if (path === '/cards' && method === 'POST') {
-            const data = z.object({ kind: z.enum(['record', 'team', 'report', 'persona', 'buddy', 'fortune', 'achievement', 'tier', 'champion', 'couple']), id: z.string().optional(), version: z.literal('persona-12-v1').optional(), month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).strict().parse(b);
+            const data = z.object({ kind: z.enum(['record', 'team', 'report', 'persona', 'buddy', 'fortune', 'achievement', 'tier', 'champion', 'couple', 'personal']), id: z.string().optional(), version: z.literal('persona-12-v1').optional(), month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).strict().parse(b);
             if (data.kind === 'couple') {const album=await this.couples.album(tx,uuid.parse(data.id),u,data.month?{month:data.month}:{},now);ensure(album.available,album.reason||'纪念册暂不可用');const scene=randomUUID().replace(/-/g,'');await tx.share.create({data:{scene,userId:u.id,kind:'test',payload:{}}});return {kind:'couple',payload:{title:'刚好，我们同频',text:`${album.month} 留下 ${album.days.length} 天共同日常，其中 ${album.syncCount} 天同频。`,caption:'只是一份日常纪念，不额外增加竞技分'},scene,code:await this.wx.acode(scene)};}
             if (data.kind === 'buddy') {
                 const invitation = await this.social.invite(tx, u, {}, now);
@@ -517,6 +567,7 @@ export class Api {
                     throw notFound();
                 payload = { title: '今天的作品', text: r.review, shape: r.shape, stats: [visibleStreak(u, now), u.power, await tx.record.count({ where: { userId: u.id } })] };
             }
+            else if(data.kind==='personal'){const report=await new PersonalReports().get(tx,u,uuid.parse(data.id),now);payload={title:(report.payload as {title:string}).title,report:report.payload};}
             else if (data.kind === 'team' || data.kind === 'report') {
                 const team = await this.teams.access(tx, uuid.parse(data.id), u.id);
                 if (data.kind === 'team') {

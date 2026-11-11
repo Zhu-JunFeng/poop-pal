@@ -1,0 +1,102 @@
+{
+  "version": "products-v1",
+  "items": [
+    {
+      "id": "vip_month",
+      "name": "30天会员",
+      "type": "membership",
+      "priceFen": 1200,
+      "durationDays": 30
+    },
+    {
+      "id": "vip_quarter",
+      "name": "90天会员",
+      "type": "membership",
+      "priceFen": 3000,
+      "durationDays": 90
+    },
+    {
+      "id": "vip_year",
+      "name": "365天会员",
+      "type": "membership",
+      "priceFen": 8800,
+      "durationDays": 365
+    },
+    {
+      "id": "skin_char_01",
+      "name": "莓果奶咖皮肤",
+      "type": "cosmetic",
+      "priceFen": 600,
+      "itemId": "skin-pink"
+    },
+    {
+      "id": "skin_char_02",
+      "name": "香草奶咖皮肤",
+      "type": "cosmetic",
+      "priceFen": 600,
+      "itemId": "skin-cream"
+    },
+    {
+      "id": "card_theme_01",
+      "name": "桃子信纸",
+      "type": "cosmetic",
+      "priceFen": 1200,
+      "itemId": "theme-pink"
+    },
+    {
+      "id": "card_theme_02",
+      "name": "晴空信纸",
+      "type": "cosmetic",
+      "priceFen": 1200,
+      "itemId": "theme-blue"
+    },
+    {
+      "id": "report_deep",
+      "name": "一次深度周报",
+      "type": "report",
+      "priceFen": 990
+    },
+    {
+      "id": "skin_char_03",
+      "name": "浓浓可可皮肤",
+      "type": "cosmetic",
+      "priceFen": 1200,
+      "itemId": "skin-cocoa"
+    },
+    {
+      "id": "skin_char_04",
+      "name": "抹茶奶咖皮肤",
+      "type": "cosmetic",
+      "priceFen": 1200,
+      "itemId": "skin-matcha"
+    },
+    {
+      "id": "skin_char_05",
+      "name": "芋泥奶咖皮肤",
+      "type": "cosmetic",
+      "priceFen": 1800,
+      "itemId": "skin-lavender"
+    },
+    {
+      "id": "skin_char_06",
+      "name": "蜜桃奶咖皮肤",
+      "type": "cosmetic",
+      "priceFen": 1800,
+      "itemId": "skin-peach"
+    },
+    {
+      "id": "card_theme_03",
+      "name": "薄荷信纸",
+      "type": "cosmetic",
+      "priceFen": 1200,
+      "itemId": "theme-mint"
+    },
+    {
+      "id": "card_theme_04",
+      "name": "晚风信纸",
+      "type": "cosmetic",
+      "priceFen": 1200,
+      "itemId": "theme-lavender"
+    }
+  ]
+}

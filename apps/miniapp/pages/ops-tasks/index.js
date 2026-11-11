@@ -1,0 +1,3 @@
+const {page,request,confirm}=require('../../utils/page');
+const labels={queued:'等待执行',running:'执行中',retry:'等待重试',failed:'需要处理',completed:'已完成'};
+page({data:{items:[],health:null},async load(){const [r,health]=await Promise.all([request('/ops/tasks'),request('/ops/health')]);this.setData({health,items:r.items.map(x=>({...x,label:labels[x.status]||x.status,nextRunLabel:new Date(new Date(x.nextRunAt).getTime()+8*3600000).toISOString().slice(0,19).replace('T',' ')+'（北京时间）'}))});},methods:{retry(e){this.act(async()=>{if(!await confirm('重试此失败任务？业务幂等规则仍会生效，操作将留存审计。'))return;await request('/ops/tasks/'+encodeURIComponent(e.currentTarget.dataset.key)+'/retry','POST',{});await this.reload();wx.showToast({title:'已加入重试队列',icon:'none'});});}}});

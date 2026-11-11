@@ -11,7 +11,7 @@ type Tx = Prisma.TransactionClient;
 @Injectable()
 export class Records {
     constructor(private growth: Growth, private teams: Teams, private wechat: Wechat) { }
-    async create(tx: Tx, u: User, body: unknown, now: Date, backfill = false) {
+    async create(tx: Tx, u: User, body: unknown, now: Date, backfill = false,noteReviewed=false) {
         const data = recordDto.parse(body), ts = data.ts ? new Date(data.ts) : now;
         if (data.timerId) {
             ensure(!backfill, '补记不使用当前计时');
@@ -20,7 +20,7 @@ export class Records {
             data.durationS = draft!.durationS;
         }
         ensure(withinRecordWindow(ts, now, backfill), '记录时间不在允许范围');
-        await this.wechat.check(data.note || '', u.openid);
+        if(!noteReviewed)await this.wechat.check(data.note || '', u.openid);
         const day = dayKeyOf(ts, config.DAY_CUTOFF_HOUR);
         const around = await tx.record.findMany({ where: { userId: u.id, OR: [{ dayKey: day }, { ts: { gte: new Date(+ts - config.MIN_RECORD_INTERVAL_SEC * 1000), lte: new Date(+ts + config.MIN_RECORD_INTERVAL_SEC * 1000) } }] } });
         const counted = !backfill && countedRecord(around, ts, day, config.MAX_COUNTED_PER_DAY, config.MIN_RECORD_INTERVAL_SEC);
@@ -60,6 +60,9 @@ export class Records {
         return record; const u = await tx.user.findUniqueOrThrow({ where: { id: record.userId } }); const s = u.settings as Record<string, unknown>; return { id: record.id, ts: record.ts, shape: record.shape, feeling: record.feeling, note: s.noteVisible ? record.note : null }; }
     async rescue(tx: Tx, u: User, now: Date) { ensure(rescueAvailable(u, now), '暂时不能救回连击'); const yesterday = addDays(dayKeyOf(now), -1); const updated = await tx.user.update({ where: { id: u.id }, data: { lastRecordDay: yesterday, rescueUsedAt: now, streak: { increment: 1 }, maxStreak: Math.max(u.maxStreak, u.streak + 1) } }); return { ok: true, streak: updated.streak }; }
     async clear(tx: Tx, userId: string, now: Date) {
+        await tx.personalReport.deleteMany({where:{userId}});
+        await tx.collectionEntry.deleteMany({where:{userId}});
+        await tx.prediction.deleteMany({where:{OR:[{userId},{targetId:userId}]}});
         await tx.dataExport.deleteMany({ where: { userId } });
         await tx.timerDraft.deleteMany({ where: { userId } });
         const ids = (await tx.record.findMany({ where: { userId }, select: { id: true } })).map(r => r.id);

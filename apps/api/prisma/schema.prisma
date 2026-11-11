@@ -147,6 +147,7 @@ model TeamMember {
 }
 
 model TeamApplication {
+  scene String? @db.VarChar(32)
   user      User     @relation("TeamApplication_user", fields: [userId], references: [id], onDelete: Cascade)
   team      Team     @relation("TeamApplication_team", fields: [teamId], references: [id], onDelete: Cascade)
   id        String   @id @default(uuid()) @db.Uuid
@@ -195,6 +196,8 @@ model TeamSeason {
 }
 
 model Boss {
+  settledAt DateTime? @map("settled_at") @db.Timestamptz
+  outcome String?
   ruleVersion String? @map("rule_version")
   team    Team    @relation("Boss_team", fields: [teamId], references: [id], onDelete: Cascade)
   teamId  String  @map("team_id") @db.Uuid
@@ -287,6 +290,7 @@ model Share {
 }
 
 model ShareEvent {
+  eventKey String? @unique @map("event_key")
   share     Share    @relation("ShareEvent_share", fields: [scene], references: [scene], onDelete: Cascade)
   id        String   @id @default(uuid()) @db.Uuid
   scene     String   @db.VarChar(32)
@@ -361,6 +365,12 @@ model Product {
 }
 
 model Order {
+  snapshot Json?
+  paidAt DateTime? @map("paid_at") @db.Timestamptz
+  deliveredAt DateTime? @map("delivered_at") @db.Timestamptz
+  refundedAt DateTime? @map("refunded_at") @db.Timestamptz
+  environment Int?
+  deliveryError String? @map("delivery_error")
   product    Product  @relation("Order_product", fields: [productId], references: [id], onDelete: Cascade)
   user       User     @relation("Order_user", fields: [userId], references: [id], onDelete: Cascade)
   id         String   @id @default(uuid()) @db.Uuid
@@ -382,6 +392,8 @@ model Entitlement {
   productId String    @map("product_id")
   sourceKey String    @unique @map("source_key")
   expireAt  DateTime? @map("expire_at") @db.Timestamptz
+
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz
 
   @@map("entitlement")
 }
@@ -528,4 +540,89 @@ model Equipment {
   @@id([ownerKey, slot])
   @@index([userId])
   @@map("equipment")
+}
+
+model Prediction {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  targetId String @map("target_id") @db.Uuid
+  dayKey String @map("day_key")
+  guessedAt DateTime @map("guessed_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  status String @default("pending")
+  recordId String? @map("record_id") @db.Uuid
+  errorMinutes Float? @map("error_minutes")
+  version String @default("games-v1")
+  @@unique([userId,dayKey])
+  @@index([status])
+  @@index([targetId])
+  @@map("prediction")
+}
+
+model CollectionEntry {
+  userId String @map("user_id") @db.Uuid
+  entryId String @map("entry_id")
+  progress Int
+  unlockedAt DateTime? @map("unlocked_at") @db.Timestamptz
+  version String @default("games-v1")
+  @@id([userId, entryId])
+  @@map("collection_entry")
+}
+model BoardProgress {
+  teamId String @id @map("team_id") @db.Uuid
+  steps Int
+  points Decimal @db.Decimal(14,2)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  version String @default("games-v1")
+  @@map("board_progress")
+}
+
+model PersonalReport {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  kind String
+  period String
+  payload Json
+  entitlementId String? @unique @map("entitlement_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  version String @default("reports-v1")
+  @@unique([userId,kind,period])
+  @@map("personal_report")
+}
+
+model PaymentEvent {
+  key String @id
+  orderId String @map("order_id") @db.Uuid
+  kind String
+  evidence Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@index([orderId])
+  @@map("payment_event")
+}
+
+model RefundRequest {
+  id String @id
+  orderId String @unique @map("order_id") @db.Uuid
+  operatorId String @map("operator_id") @db.Uuid
+  reason String
+  status String @default("requested")
+  providerId String? @map("provider_id")
+  error String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  @@map("refund_request")
+}
+
+model BackgroundTask {
+  runToken String? @map("run_token")
+  key String @id
+  kind String
+  status String @default("queued")
+  attempts Int @default(0)
+  nextRunAt DateTime @default(now()) @map("next_run_at") @db.Timestamptz
+  leaseUntil DateTime? @map("lease_until") @db.Timestamptz
+  error String?
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  @@index([status,nextRunAt])
+  @@map("background_task")
 }

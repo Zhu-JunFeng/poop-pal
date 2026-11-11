@@ -1,0 +1,28 @@
+{
+  "run": "d50b4fdb",
+  "runtime": "v25.8.0",
+  "postgres": "17.11 (Homebrew)",
+  "redis": "8.4.1",
+  "users": 100,
+  "records": 200,
+  "load": {
+    "readQps": 100,
+    "writeQps": 20,
+    "durationSeconds": 10
+  },
+  "elapsedMs": 9986,
+  "read": {
+    "count": 1000,
+    "p50Ms": 5,
+    "p95Ms": 29,
+    "p99Ms": 204
+  },
+  "write": {
+    "count": 200,
+    "p50Ms": 23,
+    "p95Ms": 341,
+    "p99Ms": 419
+  },
+  "errors": [],
+  "scope": "Isolated local API, no external WeChat calls; not production capacity proof"
+}

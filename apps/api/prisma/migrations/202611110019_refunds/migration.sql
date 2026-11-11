@@ -1,0 +1,1 @@
+CREATE TABLE "refund_request" ("id" TEXT PRIMARY KEY,"order_id" UUID NOT NULL UNIQUE,"operator_id" UUID NOT NULL,"reason" TEXT NOT NULL,"status" TEXT NOT NULL DEFAULT 'requested',"provider_id" TEXT,"error" TEXT,"created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,"updated_at" TIMESTAMPTZ NOT NULL);

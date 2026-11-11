@@ -43,6 +43,6 @@ jobs:
           pnpm test:settlement
       - name: Isolated feature fixtures
         run: |
-          for suite in management competitions hall couples notifications moderation risk rewards; do
+          for suite in management competitions hall couples notifications moderation risk rewards predictions collection personal_reports membership payments tasks record_lock sharing boss payment_flow; do
             node scripts/isolated.mjs "$suite" || exit 1
           done

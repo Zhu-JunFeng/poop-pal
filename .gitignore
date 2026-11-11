@@ -12,3 +12,6 @@ exports/
 *.log
 *.dump
 *.sql.gz
+
+.playwright-cli/
+output/

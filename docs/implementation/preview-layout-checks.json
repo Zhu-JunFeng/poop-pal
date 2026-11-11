@@ -1,0 +1,189 @@
+{
+  "passed": 36,
+  "checks": [
+    {
+      "route": "home",
+      "width": 390,
+      "theme": "light"
+    },
+    {
+      "route": "team",
+      "width": 390,
+      "theme": "light"
+    },
+    {
+      "route": "play",
+      "width": 390,
+      "theme": "light"
+    },
+    {
+      "route": "collection",
+      "width": 390,
+      "theme": "light"
+    },
+    {
+      "route": "wardrobe",
+      "width": 390,
+      "theme": "light"
+    },
+    {
+      "route": "personal-report",
+      "width": 390,
+      "theme": "light"
+    },
+    {
+      "route": "shop",
+      "width": 390,
+      "theme": "light"
+    },
+    {
+      "route": "ops-tasks",
+      "width": 390,
+      "theme": "light"
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "sevenShapes": true,
+      "saveReachable": true
+    },
+    {
+      "route": "home",
+      "width": 390,
+      "theme": "dark"
+    },
+    {
+      "route": "team",
+      "width": 390,
+      "theme": "dark"
+    },
+    {
+      "route": "play",
+      "width": 390,
+      "theme": "dark"
+    },
+    {
+      "route": "collection",
+      "width": 390,
+      "theme": "dark"
+    },
+    {
+      "route": "wardrobe",
+      "width": 390,
+      "theme": "dark"
+    },
+    {
+      "route": "personal-report",
+      "width": 390,
+      "theme": "dark"
+    },
+    {
+      "route": "shop",
+      "width": 390,
+      "theme": "dark"
+    },
+    {
+      "route": "ops-tasks",
+      "width": 390,
+      "theme": "dark"
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "sevenShapes": true,
+      "saveReachable": true
+    },
+    {
+      "route": "home",
+      "width": 375,
+      "theme": "light"
+    },
+    {
+      "route": "team",
+      "width": 375,
+      "theme": "light"
+    },
+    {
+      "route": "play",
+      "width": 375,
+      "theme": "light"
+    },
+    {
+      "route": "collection",
+      "width": 375,
+      "theme": "light"
+    },
+    {
+      "route": "wardrobe",
+      "width": 375,
+      "theme": "light"
+    },
+    {
+      "route": "personal-report",
+      "width": 375,
+      "theme": "light"
+    },
+    {
+      "route": "shop",
+      "width": 375,
+      "theme": "light"
+    },
+    {
+      "route": "ops-tasks",
+      "width": 375,
+      "theme": "light"
+    },
+    {
+      "width": 375,
+      "theme": "light",
+      "sevenShapes": true,
+      "saveReachable": true
+    },
+    {
+      "route": "home",
+      "width": 375,
+      "theme": "dark"
+    },
+    {
+      "route": "team",
+      "width": 375,
+      "theme": "dark"
+    },
+    {
+      "route": "play",
+      "width": 375,
+      "theme": "dark"
+    },
+    {
+      "route": "collection",
+      "width": 375,
+      "theme": "dark"
+    },
+    {
+      "route": "wardrobe",
+      "width": 375,
+      "theme": "dark"
+    },
+    {
+      "route": "personal-report",
+      "width": 375,
+      "theme": "dark"
+    },
+    {
+      "route": "shop",
+      "width": 375,
+      "theme": "dark"
+    },
+    {
+      "route": "ops-tasks",
+      "width": 375,
+      "theme": "dark"
+    },
+    {
+      "width": 375,
+      "theme": "dark",
+      "sevenShapes": true,
+      "saveReachable": true
+    }
+  ]
+}

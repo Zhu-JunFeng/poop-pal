@@ -1,9 +1,9 @@
 {
-  "description": "通通 · 便便社交小程序",
+  "description": "通通派对 · 便便社交小程序",
   "miniprogramRoot": "apps/miniapp/",
   "compileType": "miniprogram",
-  "appid": "wx8d8ddc88cfabcf58",
-  "projectname": "poop-pal",
+  "appid": "wx1a2269f86744bbdf",
+  "projectname": "tongtong-party",
   "setting": {
     "urlCheck": false,
     "es6": true,

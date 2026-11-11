@@ -1,0 +1,246 @@
+{
+  "schema": "performance_1794404870669_151490a2",
+  "target": "tongtong_restore_978225b99de3",
+  "passed": true,
+  "tables": [
+    {
+      "table": "_prisma_migrations",
+      "rows": 21,
+      "hash": "31a5f662bea36c55079a70930e4c2c77"
+    },
+    {
+      "table": "account_signal",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "achievement",
+      "rows": 50,
+      "hash": "b5f0a1582e535cc7b5faf6e574b460ab"
+    },
+    {
+      "table": "audit_log",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "background_task",
+      "rows": 1,
+      "hash": "73795d73d43cf6044a5356218c03f1e9"
+    },
+    {
+      "table": "board_progress",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "boss",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "buddy",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "collection_entry",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "competition",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "competition_enrollment",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "config",
+      "rows": 8,
+      "hash": "abacfad7b1287b3af6fe3d965f2ef5fa"
+    },
+    {
+      "table": "data_export",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "entitlement",
+      "rows": 100,
+      "hash": "2e5bd9372672f17a101ed07506a98250"
+    },
+    {
+      "table": "equipment",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "hall_event",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "hall_snapshot",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "idempotency",
+      "rows": 200,
+      "hash": "2f28c28e62fabd6f8481228c0ae4e202"
+    },
+    {
+      "table": "job_run",
+      "rows": 1,
+      "hash": "092716c0094a7518d964a664e8e8331c"
+    },
+    {
+      "table": "league_shard",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "moderation_case",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "notification",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "notification_grant",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "operator",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "order",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "payment_event",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "persona_version",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "personal_report",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "prediction",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "product",
+      "rows": 8,
+      "hash": "4a75e480fe4f051bccd0f561abd9a24b"
+    },
+    {
+      "table": "reaction",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "record",
+      "rows": 200,
+      "hash": "30c257f93ca787394144fae95586835d"
+    },
+    {
+      "table": "refund_request",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "reward_grant",
+      "rows": 100,
+      "hash": "ca7cda1a6bf0c3cd7dd6797b0a2b46bc"
+    },
+    {
+      "table": "share",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "share_event",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "team",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "team_application",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "team_daily",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "team_member",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "team_season",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "team_weekly",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "test_result",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "timer_draft",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "table": "user",
+      "rows": 103,
+      "hash": "47f9fe5f5a751e60e462731dc4af4a84"
+    },
+    {
+      "table": "user_achievement",
+      "rows": 5000,
+      "hash": "a9876a346724e77a0e793481f16acbb9"
+    },
+    {
+      "table": "weekly_report",
+      "rows": 0,
+      "hash": "d41d8cd98f00b204e9800998ecf8427e"
+    }
+  ],
+  "bytes": 172011,
+  "sha256": "99029f385b6ff95e6dce4529a9f37995bdec5b35a71fd02abb5beb0be1ab803c",
+  "elapsedMs": 1424,
+  "scope": "Local generated fixture; no public data or production recovery claimed"
+}

@@ -1,0 +1,3 @@
+import {Metrics,metricAlerts,logPath} from '../src/monitoring';
+test('five minute error and latency alerts expire without retaining request content',()=>{const m=new Metrics();for(let i=0;i<100;i++)m.observe('api',i<6?600:10,i<2,1000);m.observe('wechat',8000,true,1000);expect(metricAlerts(m.snapshot(1001))).toEqual(['API_5XX_RATE','API_P95','WECHAT_FAILURE_RATE']);expect(m.snapshot(301000).api.requests).toBe(0);expect(metricAlerts(m.snapshot(301000))).toEqual([]);});
+test('logs omit direct record and scene identifiers',()=>{expect(logPath('/api/v1/records/12345678-1234-1234-1234-123456789012/reactions')).toBe('/api/v1/records/:id/reactions');expect(logPath('/api/v1/scene/private-invite/events')).toBe('/api/v1/scene/:scene/events');});

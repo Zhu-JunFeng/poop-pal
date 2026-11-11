@@ -1,0 +1,8 @@
+{
+ "version":"games-v1",
+ "prediction":{"dailyLimit":1,"toleranceMinutes":30,"pointsOnHit":1,"rankingPoints":0},
+ "weather":{"days":7,"minimumRecordedDays":2,"copy":{"insufficient":"样本还少，先按自己的节奏来。","sunny":"日常小晴天，熟悉的节奏又来了。","cloudy":"今天的日常多云，偶尔变化也没关系。","showers":"小阵雨路过，日子不必每次都一样。"}},
+ "blindWindow":{"minutes":60,"startHours":[8,9,10,11,12,13,14,15,16,17,18,19,20,21],"copy":"碰巧遇上就留个纪念，不要为了窗口改变自己的节奏。"},
+ "collection":{"baseShapes":7,"variantsPerShape":2,"thresholds":[3,10],"variantNames":["花花","星星"]},
+ "board":{"pointsPerStep":300,"squaresPerLap":20,"events":["门口打个招呼","遇到一片小花","坐下来歇一会","给队友留张便签","绕过一个水洼","捡到一颗星星","看云发呆","一起喝杯水","路边的小笑话","半圈合影","晒晒太阳","今天也很可爱","交换一个眼神","帽子被风吹歪","停下来伸懒腰","听队友说日常","给自己鼓个掌","看到终点的灯","准备合影","下一步回到起点，完成一圈"]}
+}

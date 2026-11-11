@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';import {spawn} from 'node:child_process';import jwt from 'jsonwebtoken';import {Db} from '../src/db';import {config} from '../src/config';import {Teams} from '../src/teams';import {Growth} from '../src/growth';import {Wechat} from '../src/wechat';import {Notify} from '../src/notify';import {dayKeyOf,weekKeyOf,dayStart,addDays} from '../src/domain';
+const db=new Db(),teams=new Teams(db,new Growth(),new Notify(new Wechat(db)));let server:ReturnType<typeof spawn>|undefined;
+async function main(){assert(process.env.DATABASE_URL?.includes('schema=boss_'));await db.onModuleInit();const run=randomUUID().slice(0,8),now=new Date(),current=weekKeyOf(dayKeyOf(now)),week=addDays(current,-7),old=addDays(current,-14),end=dayStart(current);
+ await db.config.upsert({where:{key:'bossSettlementStart'},create:{key:'bossSettlementStart',value:dayStart(week).toISOString()},update:{value:dayStart(week).toISOString()}});
+ await db.config.update({where:{key:'rewardsV1Start'},data:{value:dayStart(week).toISOString()}});
+ const users=await Promise.all([0,1,2].map(i=>db.user.create({data:{openid:'boss:'+run+i,inviteCode:'bs'+run+i}}))),owner=users[0];
+ const team=await db.team.create({data:{name:'跨周Boss验证',type:'pal',ownerId:owner.id,code:run,codeExpireAt:now,crestSeed:1}});
+ for(const [i,u] of users.entries())await db.teamMember.create({data:{teamId:team.id,userId:u.id,type:'pal',role:i===0?'owner':'member',joinedAt:i===2?now:dayStart(week)}});
+ for(const u of users.slice(0,2))await db.record.create({data:{userId:u.id,ts:new Date(+end-86400000),dayKey:addDays(current,-1),shape:1,counted:true,review:'结算夹具',reviewId:1}});
+ await db.boss.create({data:{teamId:team.id,weekKey:old,hp:80,damage:80}});
+ await db.boss.create({data:{teamId:team.id,weekKey:week,hp:14,damage:14,ruleVersion:'boss-v2'}});
+ await db.$transaction(tx=>teams.closeBosses(tx,now));await db.$transaction(tx=>teams.closeBosses(tx,now));assert.equal((await db.boss.findUniqueOrThrow({where:{teamId_weekKey:{teamId:team.id,weekKey:old}}})).settledAt,null);assert.equal(await db.hallEvent.count({where:{kind:'boss_result'}}),1);assert.equal((await db.boss.findUniqueOrThrow({where:{teamId_weekKey:{teamId:team.id,weekKey:week}}})).outcome,'defeated');
+ server=spawn(process.execPath,['dist/src/main.js'],{env:{...process.env,PORT:'3101'},stdio:'ignore'});for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:3101/health')).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
+ async function claim(user:typeof owner,w:string){return fetch('http://127.0.0.1:3101/api/v1/teams/'+team.id+'/boss/claim',{method:'POST',headers:{Authorization:'Bearer '+jwt.sign({sub:user.id,v:user.tokenVersion,kind:'access'},config.JWT_SECRET),'Content-Type':'application/json','Idempotency-Key':randomUUID()},body:JSON.stringify({weekKey:w})});}
+ assert.notEqual((await claim(users[1],week)).status,200);assert.notEqual((await claim(owner,old)).status,200);assert.equal((await claim(owner,week)).status,200);assert.equal((await claim(owner,week)).status,200);assert.equal(await db.rewardGrant.count({where:{sourceKey:{startsWith:'boss:'}}}),2);assert.equal(await db.rewardGrant.count({where:{userId:users[2].id}}),0);assert.equal(await db.entitlement.count({where:{sourceKey:{startsWith:'boss:'}}}),2);
+ console.log({run,passed:10,scope:'new weekly settlement idempotence, legacy unknown preserved, owner-only cross-week rewards, late member excluded'});
+}
+main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{server?.kill('SIGTERM');await db.onModuleDestroy();});

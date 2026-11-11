@@ -19,7 +19,18 @@
     "test:moderation": "tsx test/moderation.ts",
     "operator": "tsx --env-file=../../.env scripts/operator.ts",
     "test:risk": "tsx test/risk.ts",
-    "test:rewards": "tsx test/rewards.ts"
+    "test:rewards": "tsx test/rewards.ts",
+    "test:predictions": "tsx test/predictions.ts",
+    "test:collection": "tsx test/collection.ts",
+    "test:personal_reports": "tsx test/personal-reports.ts",
+    "test:membership": "tsx test/membership.ts",
+    "test:payments": "tsx test/payments.ts",
+    "test:tasks": "tsx test/tasks.ts",
+    "test:performance": "tsx test/performance.ts",
+    "test:record_lock": "tsx test/record-lock.ts",
+    "test:sharing": "tsx test/sharing.ts",
+    "test:boss": "tsx test/boss.ts",
+    "test:payment_flow": "tsx test/payment-flow.ts"
   },
   "dependencies": {
     "@tongtong/shared": "workspace:*",

@@ -1,9 +1,11 @@
 {
-  "run": "rewards_3de2001a",
+  "run": "rewards_2cca2a35",
   "checks": [
     "first record earns a seven-day frame",
     "voucher exchange and skin equip (fixture voucher)",
     "original skin preview and themed inventory",
+    "hat and team decoration exchanged/equipped with explicit fixture vouchers",
+    "team decoration visible",
     "equipped skin reaches home",
     "Canvas uses equipped skin and card palette"
   ]

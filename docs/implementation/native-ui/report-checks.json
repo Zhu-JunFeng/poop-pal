@@ -1,0 +1,7 @@
+{
+  "run": "reports_f44effb5",
+  "checks": [
+    "annual snapshot labels partial coverage and preserves duration zero",
+    "original annual Canvas 1500x3400, save button reachable by scroll"
+  ]
+}

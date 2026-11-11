@@ -20,10 +20,16 @@
     "pages/couple/index",
     "pages/feedback/index",
     "pages/ops/index",
-    "pages/wardrobe/index"
+    "pages/wardrobe/index",
+    "pages/play/index",
+    "pages/collection/index",
+    "pages/personal-report/index",
+    "pages/shop/index",
+    "pages/ops-commerce/index",
+    "pages/ops-tasks/index"
   ],
   "window": {
-    "navigationBarTitleText": "通通",
+    "navigationBarTitleText": "通通派对",
     "navigationBarBackgroundColor": "#F7F8FA",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#F7F8FA",

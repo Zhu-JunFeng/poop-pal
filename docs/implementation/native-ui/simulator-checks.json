@@ -1,5 +1,5 @@
 {
-  "account": "sim_6d9a19fa",
+  "account": "sim_8101d99e",
   "checks": [
     "native login and home",
     "timer persists across relaunch; ending does not save record",
