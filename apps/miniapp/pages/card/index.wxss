@@ -1,0 +1,1 @@
+.canvas{position:fixed;left:-2000px;top:0;width:750px;height:1000px}.preview{width:100%;border:2px solid var(--c-ink);box-shadow:var(--shadow)}

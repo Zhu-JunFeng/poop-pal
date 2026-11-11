@@ -1,0 +1,1 @@
+{"name":"@tongtong/shared","version":"0.1.0","main":"src/index.js","types":"src/index.d.ts","scripts":{"build":"node ../../scripts/sync-shared.mjs"}}

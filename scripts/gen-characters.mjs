@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const {character}=require('../apps/miniapp/utils/mascot.js');
+const root=new URL('../apps/miniapp/assets/characters/',import.meta.url);
+fs.mkdirSync(root,{recursive:true});
+for(const pose of ['hello','smug','cheer','sleep','buddy','wonder','cool','heart']){
+ const body=character(pose).map(s=>{
+  const common=`fill="${s.fill||'none'}"${s.stroke?` stroke="${s.stroke}" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round"`:''}${s.opacity!==undefined?` opacity="${s.opacity}"`:''}`;
+  return s.kind==='ellipse'?`<ellipse cx="${s.cx}" cy="${s.cy}" rx="${s.rx}" ry="${s.ry}" ${common}/>`:`<path d="${s.d.map(([op,...v])=>op+v.join(' ')).join(' ')}" ${common}/>`;
+ }).join('');
+ fs.writeFileSync(new URL(pose+'.svg',root),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280">${body}</svg>\n`);
+}

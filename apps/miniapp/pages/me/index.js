@@ -1,0 +1,2 @@
+const { page, request } = require('../../utils/page');
+page({ data: { me: null, medals: [], tier: null }, async load() { const [me, medals, tiers] = await Promise.all([request('/me'), request('/achievements/mine'), request('/tiers')]); this.setData({ me, medals: medals.items, tier: tiers.personal }); }, methods: { rescue() { this.act(async () => { await request('/daily/rescue', 'POST'); await this.reload(); }); }, copy() { wx.setClipboardData({ data: this.data.me.user.inviteCode }); } } });

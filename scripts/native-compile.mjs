@@ -1,0 +1,4 @@
+import fs from 'node:fs';import path from 'node:path';import {spawnSync} from 'node:child_process';import os from 'node:os';
+const root=path.resolve('apps/miniapp');const compiler=process.env.WCC_PATH||'/Applications/wechatwebdevtools.app/Contents/Resources/app.asar.unpacked/node_modules/wcc-exec/wcc';if(!fs.existsSync(compiler))throw Error('Set WCC_PATH to the official WeChat developer tools wcc binary');
+function files(dir){return fs.readdirSync(dir).flatMap(n=>{const p=path.join(dir,n);return fs.statSync(p).isDirectory()?files(p):p.endsWith('.wxml')?[path.relative(root,p)]:[];});}
+const all=files(root),out=path.join(os.tmpdir(),'tongtong-wxml.js');const r=spawnSync(compiler,['-o',out,...all],{cwd:root,encoding:'utf8'});if(r.status)throw Error(r.stderr);console.log(`Native WXML compiler passed: ${all.length} templates`);

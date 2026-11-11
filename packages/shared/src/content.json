@@ -1,0 +1,2981 @@
+{
+  "version": "beta.1",
+  "achievements": [
+    {
+      "code": "A01",
+      "name": "第一次",
+      "category": "A",
+      "rarity": "common",
+      "condition": {
+        "type": "count",
+        "value": 1,
+        "key": "A01",
+        "description": "完成首条记录"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "A02",
+      "name": "三日不断",
+      "category": "A",
+      "rarity": "common",
+      "condition": {
+        "type": "streak",
+        "value": 3,
+        "key": "A02",
+        "description": "连击 3 天"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "A03",
+      "name": "七日不断·铁腚",
+      "category": "A",
+      "rarity": "rare",
+      "condition": {
+        "type": "streak",
+        "value": 7,
+        "key": "A03",
+        "description": "连击 7 天"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "A04",
+      "name": "半月不断",
+      "category": "A",
+      "rarity": "rare",
+      "condition": {
+        "type": "streak",
+        "value": 15,
+        "key": "A04",
+        "description": "连击 15 天"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "A05",
+      "name": "月度常客",
+      "category": "A",
+      "rarity": "epic",
+      "condition": {
+        "type": "streak",
+        "value": 30,
+        "key": "A05",
+        "description": "连击 30 天"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "A06",
+      "name": "百日不断",
+      "category": "A",
+      "rarity": "legend",
+      "condition": {
+        "type": "streak",
+        "value": 100,
+        "key": "A06",
+        "description": "连击 100 天"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "A07",
+      "name": "年度传说",
+      "category": "A",
+      "rarity": "legend",
+      "condition": {
+        "type": "streak",
+        "value": 365,
+        "key": "A07",
+        "description": "连击 365 天"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "A08",
+      "name": "百次",
+      "category": "A",
+      "rarity": "rare",
+      "condition": {
+        "type": "count",
+        "value": 100,
+        "key": "A08",
+        "description": "累计 100 条记录"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "A09",
+      "name": "五百次",
+      "category": "A",
+      "rarity": "epic",
+      "condition": {
+        "type": "count",
+        "value": 500,
+        "key": "A09",
+        "description": "累计 500 条"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "A10",
+      "name": "千次",
+      "category": "A",
+      "rarity": "legend",
+      "condition": {
+        "type": "count",
+        "value": 1000,
+        "key": "A10",
+        "description": "累计 1000 条"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "B01",
+      "name": "带薪选手",
+      "category": "B",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "B01",
+        "description": "工作日 9:00–18:00 在公司标签下记录"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "B02",
+      "name": "早八战神",
+      "category": "B",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "B02",
+        "description": "工作日 7:00–9:00 记录"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "B03",
+      "name": "深夜厕所诗人",
+      "category": "B",
+      "rarity": "rare",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "B03",
+        "description": "00:00–04:00 记录"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "B04",
+      "name": "高铁飞驰",
+      "category": "B",
+      "rarity": "rare",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "B04",
+        "description": "地点标签为\"在途中\"且时长 < 10 分钟"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "B08",
+      "name": "健身房",
+      "category": "B",
+      "rarity": "rare",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "B08",
+        "description": "\"健身\"标签记录"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "B09",
+      "name": "酒店选手",
+      "category": "B",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "B09",
+        "description": "\"酒店\"标签"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "B10",
+      "name": "公司最后一盏灯",
+      "category": "B",
+      "rarity": "epic",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "B10",
+        "description": "22:00 后公司标签记录"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "C02",
+      "name": "情人节通关",
+      "category": "C",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "C02",
+        "description": "2 月 14 日记录"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "C03",
+      "name": "周一综合征",
+      "category": "C",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "C03",
+        "description": "周一 8:00 前记录（连续 3 个周一）"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "C04",
+      "name": "周五解放",
+      "category": "C",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "C04",
+        "description": "周五 18:00 后记录"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "C05",
+      "name": "生日通关",
+      "category": "C",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "C05",
+        "description": "用户生日当天记录"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "C08",
+      "name": "跨年",
+      "category": "C",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "C08",
+        "description": "1 月 1 日 00:00–01:00 记录"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "D01",
+      "name": "完美香蕉",
+      "category": "D",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "D01",
+        "description": "形状选\"完美香蕉\""
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "D02",
+      "name": "三连完美",
+      "category": "D",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "D02",
+        "description": "连续 3 次完美香蕉"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "D03",
+      "name": "闪电选手",
+      "category": "D",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "D03",
+        "description": "时长 ≤ 2 分钟"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "D04",
+      "name": "带薪思考人生",
+      "category": "D",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "D04",
+        "description": "单次时长 ≥ 25 分钟"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "D05",
+      "name": "回马枪",
+      "category": "D",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "D05",
+        "description": "10 分钟内记录第二次"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "D06",
+      "name": "流水线",
+      "category": "D",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "D06",
+        "description": "单日记录 ≥ 5 次"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "D07",
+      "name": "铁公鸡",
+      "category": "D",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "D07",
+        "description": "连续 7 天 0 记录（反向彩蛋，仍可分享）"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "D08",
+      "name": "消失的一个月",
+      "category": "D",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "D08",
+        "description": "30 天未记录后回归 →「我回来了」"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "D09",
+      "name": "七形收集者",
+      "category": "D",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "D09",
+        "description": "7 种形状各记录 1 次"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "E01",
+      "name": "有搭子了",
+      "category": "E",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "E01",
+        "description": "首个搭子绑定成功"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "E02",
+      "name": "社交达人",
+      "category": "E",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "E02",
+        "description": "累计 3 个搭子"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "E03",
+      "name": "点赞狂魔",
+      "category": "E",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "E03",
+        "description": "累计给出 100 次贴纸回应"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "E04",
+      "name": "万人迷",
+      "category": "E",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "E04",
+        "description": "累计收到 100 次回应"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "E05",
+      "name": "首胜",
+      "category": "E",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "E05",
+        "description": "周赛首次获胜"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "E06",
+      "name": "五连胜",
+      "category": "E",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "E06",
+        "description": "周赛连续 5 周获胜"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "E07",
+      "name": "百日搭子",
+      "category": "E",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "E07",
+        "description": "与同一搭子绑定满 100 天"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "F01",
+      "name": "三点的清醒",
+      "category": "F",
+      "rarity": "rare",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "F01",
+        "description": "隐藏条件"
+      },
+      "hidden": true,
+      "active": true
+    },
+    {
+      "code": "F02",
+      "name": "同频三次",
+      "category": "F",
+      "rarity": "rare",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "F02",
+        "description": "隐藏条件"
+      },
+      "hidden": true,
+      "active": true
+    },
+    {
+      "code": "G01",
+      "name": "开张啦",
+      "category": "G",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "G01",
+        "description": "首次创建队伍并成功拉到 2 人"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "G02",
+      "name": "全员到齐",
+      "category": "G",
+      "rarity": "common",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "G02",
+        "description": "队伍单日 100% 出勤（全员有记录）"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "G03",
+      "name": "五日不断",
+      "category": "G",
+      "rarity": "rare",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "G03",
+        "description": "队伍连续 5 天全员出勤"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "G04",
+      "name": "接力成功",
+      "category": "G",
+      "rarity": "rare",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "G04",
+        "description": "触发一次「接力通」（2 小时内 3 人记录）"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "G05",
+      "name": "同频共振",
+      "category": "G",
+      "rarity": "rare",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "G05",
+        "description": "情侣队同日记录时间差 ≤ 20 分钟"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "G06",
+      "name": "讨伐成功",
+      "category": "G",
+      "rarity": "epic",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "G06",
+        "description": "击杀一次周 Boss"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "G07",
+      "name": "本周冠军",
+      "category": "G",
+      "rarity": "epic",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "G07",
+        "description": "队伍周赛所在池第 1 名"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "G08",
+      "name": "钉子户",
+      "category": "G",
+      "rarity": "epic",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "G08",
+        "description": "同一支队伍连续 8 周不解散且有记录"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "G09",
+      "name": "最佳气氛组",
+      "category": "G",
+      "rarity": "rare",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "G09",
+        "description": "单周队伍互动次数全池第一"
+      },
+      "hidden": false,
+      "active": true
+    },
+    {
+      "code": "G10",
+      "name": "我们赢了",
+      "category": "G",
+      "rarity": "legend",
+      "condition": {
+        "type": "event",
+        "value": 1,
+        "key": "G10",
+        "description": "赛季结束时队伍段位达到\"铂金便座\"以上"
+      },
+      "hidden": false,
+      "active": true
+    }
+  ],
+  "reviews": [
+    {
+      "id": 1,
+      "text": "今天的这页，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 2,
+      "text": "今天的这页，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 3,
+      "text": "今天的这页，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 4,
+      "text": "今天的这页，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 5,
+      "text": "今天的这页，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 6,
+      "text": "今天的这页，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 7,
+      "text": "今天的这页，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 8,
+      "text": "今天的这页，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 9,
+      "text": "今天的这页，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 10,
+      "text": "今天的这页，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 11,
+      "text": "今天的这页，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 12,
+      "text": "今天的这页，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 13,
+      "text": "今天的这页，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 14,
+      "text": "今天的这页，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 15,
+      "text": "今天的这页，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 16,
+      "text": "这一小段空闲，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 17,
+      "text": "这一小段空闲，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 18,
+      "text": "这一小段空闲，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 19,
+      "text": "这一小段空闲，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 20,
+      "text": "这一小段空闲，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 21,
+      "text": "这一小段空闲，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 22,
+      "text": "这一小段空闲，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 23,
+      "text": "这一小段空闲，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 24,
+      "text": "这一小段空闲，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 25,
+      "text": "这一小段空闲，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 26,
+      "text": "这一小段空闲，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 27,
+      "text": "这一小段空闲，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 28,
+      "text": "这一小段空闲，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 29,
+      "text": "这一小段空闲，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 30,
+      "text": "这一小段空闲，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 31,
+      "text": "忙里偷来的片刻，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 32,
+      "text": "忙里偷来的片刻，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 33,
+      "text": "忙里偷来的片刻，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 34,
+      "text": "忙里偷来的片刻，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 35,
+      "text": "忙里偷来的片刻，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 36,
+      "text": "忙里偷来的片刻，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 37,
+      "text": "忙里偷来的片刻，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 38,
+      "text": "忙里偷来的片刻，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 39,
+      "text": "忙里偷来的片刻，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 40,
+      "text": "忙里偷来的片刻，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 41,
+      "text": "忙里偷来的片刻，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 42,
+      "text": "忙里偷来的片刻，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 43,
+      "text": "忙里偷来的片刻，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 44,
+      "text": "忙里偷来的片刻，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 45,
+      "text": "忙里偷来的片刻，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 46,
+      "text": "你的日常小事，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 47,
+      "text": "你的日常小事，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 48,
+      "text": "你的日常小事，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 49,
+      "text": "你的日常小事，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 50,
+      "text": "你的日常小事，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 51,
+      "text": "你的日常小事，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 52,
+      "text": "你的日常小事，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 53,
+      "text": "你的日常小事，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 54,
+      "text": "你的日常小事，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 55,
+      "text": "你的日常小事，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 56,
+      "text": "你的日常小事，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 57,
+      "text": "你的日常小事，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 58,
+      "text": "你的日常小事，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 59,
+      "text": "你的日常小事，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 60,
+      "text": "你的日常小事，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 61,
+      "text": "这次短暂离席，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 62,
+      "text": "这次短暂离席，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 63,
+      "text": "这次短暂离席，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 64,
+      "text": "这次短暂离席，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 65,
+      "text": "这次短暂离席，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 66,
+      "text": "这次短暂离席，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 67,
+      "text": "这次短暂离席，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 68,
+      "text": "这次短暂离席，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 69,
+      "text": "这次短暂离席，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 70,
+      "text": "这次短暂离席，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 71,
+      "text": "这次短暂离席，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 72,
+      "text": "这次短暂离席，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 73,
+      "text": "这次短暂离席，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 74,
+      "text": "这次短暂离席，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 75,
+      "text": "这次短暂离席，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 76,
+      "text": "刚刚的独处时间，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 77,
+      "text": "刚刚的独处时间，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 78,
+      "text": "刚刚的独处时间，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 79,
+      "text": "刚刚的独处时间，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 80,
+      "text": "刚刚的独处时间，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 81,
+      "text": "刚刚的独处时间，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 82,
+      "text": "刚刚的独处时间，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 83,
+      "text": "刚刚的独处时间，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 84,
+      "text": "刚刚的独处时间，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 85,
+      "text": "刚刚的独处时间，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 86,
+      "text": "刚刚的独处时间，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 87,
+      "text": "刚刚的独处时间，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 88,
+      "text": "刚刚的独处时间，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 89,
+      "text": "刚刚的独处时间，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 90,
+      "text": "刚刚的独处时间，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 91,
+      "text": "日历里的这一格，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 92,
+      "text": "日历里的这一格，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 93,
+      "text": "日历里的这一格，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 94,
+      "text": "日历里的这一格，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 95,
+      "text": "日历里的这一格，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 96,
+      "text": "日历里的这一格，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 97,
+      "text": "日历里的这一格，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 98,
+      "text": "日历里的这一格，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 99,
+      "text": "日历里的这一格，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 100,
+      "text": "日历里的这一格，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 101,
+      "text": "日历里的这一格，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 102,
+      "text": "日历里的这一格，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 103,
+      "text": "日历里的这一格，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 104,
+      "text": "日历里的这一格，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 105,
+      "text": "日历里的这一格，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 106,
+      "text": "这份私人记录，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 107,
+      "text": "这份私人记录，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 108,
+      "text": "这份私人记录，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 109,
+      "text": "这份私人记录，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 110,
+      "text": "这份私人记录，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 111,
+      "text": "这份私人记录，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 112,
+      "text": "这份私人记录，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 113,
+      "text": "这份私人记录，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 114,
+      "text": "这份私人记录，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 115,
+      "text": "这份私人记录，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 116,
+      "text": "这份私人记录，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 117,
+      "text": "这份私人记录，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 118,
+      "text": "这份私人记录，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 119,
+      "text": "这份私人记录，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 120,
+      "text": "这份私人记录，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 121,
+      "text": "普通日子的一笔，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 122,
+      "text": "普通日子的一笔，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 123,
+      "text": "普通日子的一笔，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 124,
+      "text": "普通日子的一笔，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 125,
+      "text": "普通日子的一笔，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 126,
+      "text": "普通日子的一笔，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 127,
+      "text": "普通日子的一笔，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 128,
+      "text": "普通日子的一笔，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 129,
+      "text": "普通日子的一笔，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 130,
+      "text": "普通日子的一笔，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 131,
+      "text": "普通日子的一笔，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 132,
+      "text": "普通日子的一笔，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 133,
+      "text": "普通日子的一笔，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 134,
+      "text": "普通日子的一笔，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 135,
+      "text": "普通日子的一笔，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 136,
+      "text": "属于自己的片刻，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 137,
+      "text": "属于自己的片刻，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 138,
+      "text": "属于自己的片刻，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 139,
+      "text": "属于自己的片刻，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 140,
+      "text": "属于自己的片刻，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 141,
+      "text": "属于自己的片刻，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 142,
+      "text": "属于自己的片刻，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 143,
+      "text": "属于自己的片刻，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 144,
+      "text": "属于自己的片刻，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 145,
+      "text": "属于自己的片刻，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 146,
+      "text": "属于自己的片刻，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 147,
+      "text": "属于自己的片刻，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 148,
+      "text": "属于自己的片刻，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 149,
+      "text": "属于自己的片刻，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 150,
+      "text": "属于自己的片刻，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 151,
+      "text": "暂停键按下以后，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 152,
+      "text": "暂停键按下以后，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 153,
+      "text": "暂停键按下以后，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 154,
+      "text": "暂停键按下以后，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 155,
+      "text": "暂停键按下以后，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 156,
+      "text": "暂停键按下以后，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 157,
+      "text": "暂停键按下以后，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 158,
+      "text": "暂停键按下以后，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 159,
+      "text": "暂停键按下以后，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 160,
+      "text": "暂停键按下以后，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 161,
+      "text": "暂停键按下以后，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 162,
+      "text": "暂停键按下以后，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 163,
+      "text": "暂停键按下以后，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 164,
+      "text": "暂停键按下以后，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 165,
+      "text": "暂停键按下以后，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 166,
+      "text": "这一刻的你，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 167,
+      "text": "这一刻的你，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 168,
+      "text": "这一刻的你，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 169,
+      "text": "这一刻的你，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 170,
+      "text": "这一刻的你，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 171,
+      "text": "这一刻的你，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 172,
+      "text": "这一刻的你，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 173,
+      "text": "这一刻的你，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 174,
+      "text": "这一刻的你，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 175,
+      "text": "这一刻的你，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 176,
+      "text": "这一刻的你，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 177,
+      "text": "这一刻的你，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 178,
+      "text": "这一刻的你，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 179,
+      "text": "这一刻的你，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 180,
+      "text": "这一刻的你，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 181,
+      "text": "今天留下的小记号，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 182,
+      "text": "今天留下的小记号，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 183,
+      "text": "今天留下的小记号，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 184,
+      "text": "今天留下的小记号，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 185,
+      "text": "今天留下的小记号，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 186,
+      "text": "今天留下的小记号，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 187,
+      "text": "今天留下的小记号，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 188,
+      "text": "今天留下的小记号，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 189,
+      "text": "今天留下的小记号，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 190,
+      "text": "今天留下的小记号，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 191,
+      "text": "今天留下的小记号，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 192,
+      "text": "今天留下的小记号，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 193,
+      "text": "今天留下的小记号，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 194,
+      "text": "今天留下的小记号，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 195,
+      "text": "今天留下的小记号，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 196,
+      "text": "不赶时间的此刻，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 197,
+      "text": "不赶时间的此刻，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 198,
+      "text": "不赶时间的此刻，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 199,
+      "text": "不赶时间的此刻，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 200,
+      "text": "不赶时间的此刻，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 201,
+      "text": "不赶时间的此刻，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 202,
+      "text": "不赶时间的此刻，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 203,
+      "text": "不赶时间的此刻，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 204,
+      "text": "不赶时间的此刻，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 205,
+      "text": "不赶时间的此刻，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 206,
+      "text": "不赶时间的此刻，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 207,
+      "text": "不赶时间的此刻，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 208,
+      "text": "不赶时间的此刻，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 209,
+      "text": "不赶时间的此刻，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 210,
+      "text": "不赶时间的此刻，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 211,
+      "text": "日常故事的这一行，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 212,
+      "text": "日常故事的这一行，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 213,
+      "text": "日常故事的这一行，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 214,
+      "text": "日常故事的这一行，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 215,
+      "text": "日常故事的这一行，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 216,
+      "text": "日常故事的这一行，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 217,
+      "text": "日常故事的这一行，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 218,
+      "text": "日常故事的这一行，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 219,
+      "text": "日常故事的这一行，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 220,
+      "text": "日常故事的这一行，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 221,
+      "text": "日常故事的这一行，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 222,
+      "text": "日常故事的这一行，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 223,
+      "text": "日常故事的这一行，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 224,
+      "text": "日常故事的这一行，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 225,
+      "text": "日常故事的这一行，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 226,
+      "text": "这段安静的插曲，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 227,
+      "text": "这段安静的插曲，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 228,
+      "text": "这段安静的插曲，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 229,
+      "text": "这段安静的插曲，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 230,
+      "text": "这段安静的插曲，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 231,
+      "text": "这段安静的插曲，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 232,
+      "text": "这段安静的插曲，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 233,
+      "text": "这段安静的插曲，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 234,
+      "text": "这段安静的插曲，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 235,
+      "text": "这段安静的插曲，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 236,
+      "text": "这段安静的插曲，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 237,
+      "text": "这段安静的插曲，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 238,
+      "text": "这段安静的插曲，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 239,
+      "text": "这段安静的插曲，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 240,
+      "text": "这段安静的插曲，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 241,
+      "text": "今天的小小仪式，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 242,
+      "text": "今天的小小仪式，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 243,
+      "text": "今天的小小仪式，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 244,
+      "text": "今天的小小仪式，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 245,
+      "text": "今天的小小仪式，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 246,
+      "text": "今天的小小仪式，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 247,
+      "text": "今天的小小仪式，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 248,
+      "text": "今天的小小仪式，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 249,
+      "text": "今天的小小仪式，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 250,
+      "text": "今天的小小仪式，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 251,
+      "text": "今天的小小仪式，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 252,
+      "text": "今天的小小仪式，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 253,
+      "text": "今天的小小仪式，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 254,
+      "text": "今天的小小仪式，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 255,
+      "text": "今天的小小仪式，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 256,
+      "text": "你的生活备忘，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 257,
+      "text": "你的生活备忘，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 258,
+      "text": "你的生活备忘，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 259,
+      "text": "你的生活备忘，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 260,
+      "text": "你的生活备忘，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 261,
+      "text": "你的生活备忘，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 262,
+      "text": "你的生活备忘，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 263,
+      "text": "你的生活备忘，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 264,
+      "text": "你的生活备忘，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 265,
+      "text": "你的生活备忘，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 266,
+      "text": "你的生活备忘，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 267,
+      "text": "你的生活备忘，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 268,
+      "text": "你的生活备忘，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 269,
+      "text": "你的生活备忘，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 270,
+      "text": "你的生活备忘，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 271,
+      "text": "这次顺手一记，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 272,
+      "text": "这次顺手一记，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 273,
+      "text": "这次顺手一记，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 274,
+      "text": "这次顺手一记，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 275,
+      "text": "这次顺手一记，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 276,
+      "text": "这次顺手一记，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 277,
+      "text": "这次顺手一记，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 278,
+      "text": "这次顺手一记，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 279,
+      "text": "这次顺手一记，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 280,
+      "text": "这次顺手一记，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 281,
+      "text": "这次顺手一记，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 282,
+      "text": "这次顺手一记，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 283,
+      "text": "这次顺手一记，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 284,
+      "text": "这次顺手一记，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 285,
+      "text": "这次顺手一记，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 286,
+      "text": "平凡生活的这一页，已经认真存好了。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 287,
+      "text": "平凡生活的这一页，值得留个小记号。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 288,
+      "text": "平凡生活的这一页，又多了一点存在感。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 289,
+      "text": "平凡生活的这一页，给自己留点空白。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 290,
+      "text": "平凡生活的这一页，今天也没有缺席。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 291,
+      "text": "平凡生活的这一页，不用写成大事记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 292,
+      "text": "平凡生活的这一页，留给明天的自己看。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 293,
+      "text": "平凡生活的这一页，也是生活的一部分。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 294,
+      "text": "平凡生活的这一页，这页有你的名字。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 295,
+      "text": "平凡生活的这一页，把忙碌先放一边。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 296,
+      "text": "平凡生活的这一页，慢一点也很可以。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 297,
+      "text": "平凡生活的这一页，故事还在接着写。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 298,
+      "text": "平凡生活的这一页，下次回来接着记。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 299,
+      "text": "平凡生活的这一页，刚好够装下一句问候。",
+      "tags": [
+        "general"
+      ]
+    },
+    {
+      "id": 300,
+      "text": "平凡生活的这一页，收进你的日常图鉴。",
+      "tags": [
+        "general"
+      ]
+    }
+  ],
+  "fortunes": [
+    "今天宜给自己留点空闲。",
+    "今天的节奏，由你自己定。",
+    "普通的一天，也值得记住。",
+    "先把自己的小事照顾好。",
+    "不用赶，日子还长。",
+    "今天也有属于你的片刻。",
+    "给忙碌按一下暂停。",
+    "和队友打个招呼吧。",
+    "日历又多了你的一个记号。",
+    "记得回来看看自己的进步。",
+    "今天适合慢慢来。",
+    "小事做完，也算一种圆满。"
+  ],
+  "questions": [
+    {
+      "text": "你通常几点有感觉？",
+      "options": [
+        "6点前",
+        "早八前后",
+        "午饭后",
+        "深夜"
+      ],
+      "weights": [
+        0,
+        4,
+        3,
+        1
+      ]
+    },
+    {
+      "text": "你会带手机吗？",
+      "options": [
+        "必须带",
+        "偶尔",
+        "不带，我要专注"
+      ],
+      "weights": [
+        6,
+        5,
+        4
+      ]
+    },
+    {
+      "text": "平均待多久？",
+      "options": [
+        "5分钟内",
+        "10分钟左右",
+        "20分钟以上",
+        "看心情"
+      ],
+      "weights": [
+        2,
+        4,
+        3,
+        5
+      ]
+    },
+    {
+      "text": "你会记录形状吗？",
+      "options": [
+        "每次都想记",
+        "想起来才记",
+        "从不记"
+      ],
+      "weights": [
+        4,
+        5,
+        7
+      ]
+    },
+    {
+      "text": "有人催过你快点吗？",
+      "options": [
+        "经常",
+        "偶尔",
+        "从不"
+      ],
+      "weights": [
+        3,
+        6,
+        0
+      ]
+    },
+    {
+      "text": "你最常在哪儿解决？",
+      "options": [
+        "家里",
+        "公司",
+        "外面到处都行"
+      ],
+      "weights": [
+        0,
+        3,
+        2
+      ]
+    },
+    {
+      "text": "如果朋友也在用，你希望？",
+      "options": [
+        "互相监督",
+        "互相比拼",
+        "只要有人陪就行"
+      ],
+      "weights": [
+        7,
+        6,
+        6
+      ]
+    },
+    {
+      "text": "连续7天没记录，你会？",
+      "options": [
+        "愧疚",
+        "无所谓",
+        "立刻补上"
+      ],
+      "weights": [
+        7,
+        5,
+        4
+      ]
+    }
+  ],
+  "personas": [
+    {
+      "typeCode": "A",
+      "typeName": "早起冠军",
+      "tagline": "天没亮就通了",
+      "bestBuddy": "夜猫整改师"
+    },
+    {
+      "typeCode": "B",
+      "typeName": "夜猫整改师",
+      "tagline": "凌晨三点的清醒",
+      "bestBuddy": "早起冠军"
+    },
+    {
+      "typeCode": "C",
+      "typeName": "通勤游击手",
+      "tagline": "在哪都能解决",
+      "bestBuddy": "随缘艺术家"
+    },
+    {
+      "typeCode": "D",
+      "typeName": "带薪哲学家",
+      "tagline": "一蹲半小时",
+      "bestBuddy": "规律教科书"
+    },
+    {
+      "typeCode": "E",
+      "typeName": "规律教科书",
+      "tagline": "每天同一分钟",
+      "bestBuddy": "早起冠军"
+    },
+    {
+      "typeCode": "F",
+      "typeName": "随缘艺术家",
+      "tagline": "想起来才记",
+      "bestBuddy": "规律教科书"
+    },
+    {
+      "typeCode": "G",
+      "typeName": "社交型选手",
+      "tagline": "有人陪着更有趣",
+      "bestBuddy": "早起冠军"
+    },
+    {
+      "typeCode": "H",
+      "typeName": "断签惯犯",
+      "tagline": "明日复明日",
+      "bestBuddy": "社交型选手"
+    }
+  ]
+}

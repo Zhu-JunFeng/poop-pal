@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tongtong
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-local_only}
+      POSTGRES_DB: tongtong
+    ports: ['127.0.0.1:${PG_PORT:-57432}:5432']
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tongtong']
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    ports: ['127.0.0.1:${REDIS_PORT:-58379}:6379']
+    volumes: ['redisdata:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      retries: 20
+  api:
+    profiles: ['app']
+    build: .
+    ports: ['127.0.0.1:3100:3100']
+    environment:
+      APP_ENV: local
+      PORT: 3100
+      LISTEN_HOST: 0.0.0.0
+      DATABASE_URL: postgresql://tongtong:${PG_PASSWORD:-local_only}@postgres:5432/tongtong?schema=public
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:-local-only-replace-with-at-least-32-characters}
+      WX_MOCK: 'true'
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+volumes:
+  pgdata:
+  redisdata:

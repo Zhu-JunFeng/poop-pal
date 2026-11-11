@@ -1,0 +1,258 @@
+[
+  {
+    "width": 390,
+    "mode": "light",
+    "title": "首页",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "light",
+    "title": "队伍",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "light",
+    "title": "大厅",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "light",
+    "title": "我的",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "light",
+    "title": "记录结果",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "light",
+    "title": "周报",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "light",
+    "title": "人格测试",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "light",
+    "title": "人格结果",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "dark",
+    "title": "首页",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "dark",
+    "title": "队伍",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "dark",
+    "title": "大厅",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "dark",
+    "title": "我的",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "dark",
+    "title": "记录结果",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "dark",
+    "title": "周报",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "dark",
+    "title": "人格测试",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "mode": "dark",
+    "title": "人格结果",
+    "actual": 390,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "light",
+    "title": "首页",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "light",
+    "title": "队伍",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "light",
+    "title": "大厅",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "light",
+    "title": "我的",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "light",
+    "title": "记录结果",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "light",
+    "title": "周报",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "light",
+    "title": "人格测试",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "light",
+    "title": "人格结果",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "dark",
+    "title": "首页",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "dark",
+    "title": "队伍",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "dark",
+    "title": "大厅",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "dark",
+    "title": "我的",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "dark",
+    "title": "记录结果",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "dark",
+    "title": "周报",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "dark",
+    "title": "人格测试",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  },
+  {
+    "width": 375,
+    "mode": "dark",
+    "title": "人格结果",
+    "actual": 375,
+    "invalidText": false,
+    "overflow": false
+  }
+]

@@ -1,0 +1,41 @@
+name: beta-checks
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tongtong
+          POSTGRES_PASSWORD: test_only
+          POSTGRES_DB: tongtong
+        ports: ['57432:5432']
+        options: --health-cmd 'pg_isready -U tongtong' --health-interval 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['58379:6379']
+    env:
+      APP_ENV: local
+      DATABASE_URL: postgresql://tongtong:test_only@localhost:57432/tongtong
+      REDIS_URL: redis://localhost:58379/0
+      JWT_SECRET: ci-only-not-for-production-32-character-secret
+      WX_MOCK: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint && pnpm test && pnpm build
+      - run: pnpm db:deploy && pnpm db:seed
+      - run: |
+          node apps/api/dist/src/main.js > /tmp/tongtong-api.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://localhost:3100/health && break || sleep 1; done
+          pnpm test:integration
+      - name: Isolated settlement fixtures
+        run: |
+          export DATABASE_URL='postgresql://tongtong:test_only@localhost:57432/tongtong?schema=settlement'
+          export REDIS_URL='redis://localhost:58379/2'
+          pnpm db:deploy && pnpm db:seed
+          pnpm test:settlement

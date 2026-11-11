@@ -1,0 +1,1 @@
+Component({ data: { hidden: false, theme: 'light', selected: 'pages/home/index', items: [{ name: '首页', path: 'home', icon: 'home' }, { name: '队伍', path: 'team', icon: 'team' }, { name: '大厅', path: 'hall', icon: 'hall' }, { name: '我的', path: 'me', icon: 'me' }] }, methods: { go(e) { wx.switchTab({ url: '/pages/' + e.currentTarget.dataset.path + '/index' }); } } });

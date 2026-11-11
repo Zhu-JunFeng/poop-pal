@@ -1,0 +1,15 @@
+{
+  "account": "sim_f0f946a2",
+  "checks": [
+    "native login and home",
+    "seven choices and real record save",
+    "native Canvas record image",
+    "offline save failure opens preview (mocked device API)",
+    "history persisted shape",
+    "create team native UI",
+    "hall real API",
+    "new team report empty state",
+    "native eight question quiz",
+    "dark theme and reduced motion"
+  ]
+}

@@ -1,0 +1,49 @@
+// Official WeChat simulator acceptance; local adapter + isolated accounts only.
+import automator from 'miniprogram-automator';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+const output='docs/implementation/native-ui';
+await fs.mkdir(output,{recursive:true});
+const mp=await automator.connect({wsEndpoint:'ws://127.0.0.1:9421'});
+const checks=[]; const mocks=[];const account='sim_'+randomUUID().slice(0,8);
+async function until(fn,label){const end=Date.now()+20000;while(Date.now()<end){if(await fn())return;await new Promise(r=>setTimeout(r,150));}throw Error('Timed out: '+label);}
+async function ready(p){await until(async()=> (await p.data('loading')) === false,'page load');assert.equal(await p.data('error'),'');return p;}
+async function pageAt(path){await until(async()=>(await mp.currentPage())?.path===path,path);return ready(await mp.currentPage());}
+async function shot(name){await mp.screenshot({path:`${output}/${name}.png`});}
+const backup=await mp.evaluate(()=>{const keys=wx.getStorageInfoSync().keys.filter(k=>k.startsWith('cache:')||['token','refreshToken','localAccount','theme','reduceMotion','personaDraft'].includes(k));return keys.map(k=>[k,wx.getStorageSync(k)]);});
+try {
+ await mp.evaluate(name=>{wx.getStorageInfoSync().keys.filter(k=>k.startsWith('cache:')||['token','refreshToken','personaDraft'].includes(k)).forEach(k=>wx.removeStorageSync(k));wx.setStorageSync('localAccount',name);getApp().globalData.result=null;getApp().globalData.theme='light';getApp().globalData.offline=false;},account);
+ let p=await ready(await mp.reLaunch('/pages/home/index'));
+ await until(async()=>await p.data('me.todayCount')===0,'fresh account home');assert.equal(await p.data('me.todayCount'),0);checks.push('native login and home');
+ console.log('record button',await (await p.$('.record-button')).size());await shot('home-isolated');
+ await (await p.$('.record-button')).tap();await until(async()=>await p.$('#record-sheet'),'sheet mounted');const sheet=await p.$('#record-sheet');await until(async()=>await sheet.$('.choice'),'record choices');
+ assert.equal((await sheet.$$('.choice')).length,7);assert.equal(await mp.evaluate(()=>getCurrentPages().slice(-1)[0].getTabBar().data.hidden),true);assert.equal(Number((await (await sheet.$('.close-button')).size()).width),44);await shot('record-native');
+ await (await sheet.$('[data-id="6"]')).tap();await (await sheet.$('.sheet-footer .primary')).tap();p=await pageAt('pages/result/index');assert.equal(await p.data('result.record.shape'),6);checks.push('seven choices and real record save');await shot('result-native');
+ await (await p.$('.stack .primary')).tap();p=await pageAt('pages/card/index');await until(async()=>!!await p.data('file')||!!await p.data('error'),'card image');assert.equal(await p.data('error'),'');assert(await p.data('file'));checks.push('native Canvas record image');await shot('card-native');
+ 
+ await mp.mockWxMethod('saveImageToPhotosAlbum',options=>options.fail({errMsg:'saveImageToPhotosAlbum:fail auth deny'}));mocks.push('saveImageToPhotosAlbum');
+ await mp.mockWxMethod('previewImage',options=>{getApp().globalData.__previewSeen=options.urls;options.success&&options.success({});});mocks.push('previewImage');
+ await mp.evaluate(()=>{getApp().globalData.offline=true;getCurrentPages().slice(-1)[0].setData({offline:true});});
+ await (await p.$('.primary')).tap();await until(async()=>!!await mp.evaluate(()=>getApp().globalData.__previewSeen),'failed save preview');checks.push('offline save failure opens preview (mocked device API)');
+ await mp.evaluate(()=>{getApp().globalData.offline=false;delete getApp().globalData.__previewSeen;});
+ for(const method of mocks.splice(0))await mp.restoreWxMethod(method);
+
+ p=await ready(await mp.navigateTo('/pages/history/index'));assert.equal(await p.data('items[0].shapeCode'),'icecream');checks.push('history persisted shape');await shot('history-native');
+ 
+ p=await ready(await mp.switchTab('/pages/team/index'));assert(await p.$('.empty-party'));await shot('team-empty-native');
+ p=await ready(await mp.navigateTo('/pages/team-create/index'));await (await p.$('input')).input('原生蹲友测试队');await (await p.$('.primary')).tap();p=await pageAt('pages/team/index');await until(async()=>!!await p.data('detail'),'created team');
+ const team=await p.data('detail.team');checks.push('create team native UI');await shot('team-native');
+ p=await ready(await mp.switchTab('/pages/hall/index'));assert(await p.data('hall'));checks.push('hall real API');await shot('hall-native');
+ p=await ready(await mp.navigateTo('/pages/report/index?id='+team.id));assert((await (await p.$('.empty')).text()).includes('周日20点'));checks.push('new team report empty state');await shot('report-empty-native');
+ p=await ready(await mp.navigateTo('/pages/test/index'));for(let i=0;i<8;i++){await (await p.$('.option')).tap();if(i<7)await until(async()=>await p.data('index')===i+1,'next quiz question');}
+ p=await pageAt('pages/persona/index');assert(await p.data('result.typeName'));checks.push('native eight question quiz');await shot('persona-native');
+ p=await ready(await mp.navigateTo('/pages/settings/index'));await mp.evaluate(()=>{const p=getCurrentPages().slice(-1)[0];p.theme({detail:{value:true}});p.motion({detail:{value:true}});});await until(async()=>!(await p.data('busy')),'settings saved');
+ p=await ready(await mp.switchTab('/pages/home/index'));assert.equal(await p.data('theme'),'dark');assert.equal(await p.data('reduceMotion'),true);assert(Number((await (await p.$('.mascot-touch')).size()).width)>200);await shot('home-dark-native');await (await p.$('.record-button')).tap();await until(async()=>await p.data('sheet'),'dark sheet');await shot('record-dark-native');checks.push('dark theme and reduced motion');
+ await fs.writeFile(`${output}/simulator-checks.json`,JSON.stringify({account,checks},null,2));
+} finally {
+ for(const method of mocks)await mp.restoreWxMethod(method);
+ await mp.evaluate(saved=>{wx.getStorageInfoSync().keys.filter(k=>k.startsWith('cache:')||['token','refreshToken','localAccount','theme','reduceMotion','personaDraft'].includes(k)).forEach(k=>wx.removeStorageSync(k));saved.forEach(([k,v])=>wx.setStorageSync(k,v));getApp().globalData.theme=wx.getStorageSync('theme')||'light';getApp().globalData.reduceMotion=!!wx.getStorageSync('reduceMotion');getApp().globalData.result=null;},backup);
+ await mp.reLaunch('/pages/home/index');await mp.disconnect();
+}
+console.log({account,passed:checks.length,checks});

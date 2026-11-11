@@ -1,0 +1,56 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/team/index",
+    "pages/hall/index",
+    "pages/me/index",
+    "pages/result/index",
+    "pages/report/index",
+    "pages/medals/index",
+    "pages/test/index",
+    "pages/persona/index",
+    "pages/card/index",
+    "pages/team-create/index",
+    "pages/team-join/index",
+    "pages/settings/index",
+    "pages/buddies/index",
+    "pages/history/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "通通",
+    "navigationBarBackgroundColor": "#F7F8FA",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F7F8FA",
+    "enablePullDownRefresh": true
+  },
+  "tabBar": {
+    "custom": true,
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/team/index",
+        "text": "队伍"
+      },
+      {
+        "pagePath": "pages/hall/index",
+        "text": "大厅"
+      },
+      {
+        "pagePath": "pages/me/index",
+        "text": "我的"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "usingComponents": {
+    "svg-icon": "/components/svg-icon/index",
+    "status-view": "/components/status-view/index",
+    "record-sheet": "/components/record-sheet/index",
+    "team-crest": "/components/crest/index"
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

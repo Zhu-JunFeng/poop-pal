@@ -1,0 +1,2 @@
+const { page, request } = require('../../utils/page');
+page({ data: { name: '带薪思考人生队', type: 'pal', requireApproval: false }, methods: { type(e) { this.setData({ type: e.currentTarget.dataset.type }); }, approval(e) { this.setData({ requireApproval: e.detail.value }); }, create() { this.act(async () => { const r = await request('/teams', 'POST', { name: this.data.name, type: this.data.type, requireApproval: this.data.requireApproval }); wx.setClipboardData({ data: r.code }); wx.switchTab({ url: '/pages/team/index' }); }); } } });

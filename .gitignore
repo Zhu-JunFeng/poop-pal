@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+coverage/
+.DS_Store
+project.private.config.json
+artifacts/
+.pnpm-store/
+exports/
+*.log
+*.dump
+*.sql.gz

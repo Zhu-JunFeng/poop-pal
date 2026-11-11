@@ -1,0 +1,1 @@
+<view wx:if="{{offline}}" class="offline">网络不太通，先看看旧的</view><view wx:if="{{loading}}" class="skeleton"><view/><view/></view><view wx:if="{{error}}" class="error"><text>{{error}}</text><button bindtap="retry">重试</button></view>

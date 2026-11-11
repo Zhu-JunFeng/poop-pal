@@ -1,0 +1,18 @@
+{
+  "description": "通通 · 便便社交小程序",
+  "miniprogramRoot": "apps/miniapp/",
+  "compileType": "miniprogram",
+  "appid": "wx8d8ddc88cfabcf58",
+  "projectname": "poop-pal",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "newFeature": true,
+    "nodeModules": false,
+    "checkSiteMap": true
+  },
+  "libVersion": "3.4.0"
+}

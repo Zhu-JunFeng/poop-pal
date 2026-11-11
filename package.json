@@ -1,0 +1,24 @@
+{
+  "name": "tongtong",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "build": "pnpm --filter @tongtong/shared build && pnpm --filter api build && node scripts/miniapp-check.mjs",
+    "lint": "pnpm --filter api lint && node scripts/miniapp-check.mjs",
+    "test": "pnpm --filter api test",
+    "test:integration": "pnpm --filter api test:integration",
+    "dev": "pnpm --filter api dev",
+    "db:deploy": "node scripts/local.mjs migrate",
+    "db:seed": "node scripts/local.mjs seed",
+    "assets": "node scripts/gen-assets.mjs",
+    "test:settlement": "node scripts/local.mjs settlement",
+    "dev:docker": "docker compose --profile app up --build",
+    "dev:ui": "node scripts/ui-preview.mjs",
+    "test:native": "node scripts/native-smoke.mjs",
+    "start:local": "node --env-file=.env apps/api/dist/src/main.js",
+    "test:wechat": "node scripts/wechat-acceptance.mjs"
+  },
+  "devDependencies": {
+    "miniprogram-automator": "^0.13.0"
+  }
+}

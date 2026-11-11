@@ -1,0 +1,1 @@
+.persona-portrait{position:relative;background:var(--c-pink);border-radius:16px;text-align:center;height:360rpx;overflow:hidden}.persona-portrait image{width:360rpx;height:360rpx}.persona-portrait text{position:absolute;right:20rpx;top:24rpx;background:var(--c-surface);font-size:12px;padding:12rpx 18rpx;border-radius:12px;transform:rotate(6deg)}

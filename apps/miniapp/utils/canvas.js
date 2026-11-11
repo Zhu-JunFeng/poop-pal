@@ -1,0 +1,75 @@
+const { paintShape } = require('./shapes');
+const { paintCharacter } = require('./mascot');
+const { crest } = require('../shared/index');
+const light = { paper: '#F7F8FA', ink: '#25242B', primary: '#F8E69A', lemon: '#F8E69A', muted: '#62636E' };
+function wrap(ctx, text, x, y, width, size, lineHeight, maxLines) { ctx.font = `600 ${size}px sans-serif`; let line = '', lines = 0; for (const char of Array.from(text)) {
+    if (ctx.measureText(line + char).width > width) {
+        ctx.fillText(line, x, y + lines * lineHeight);
+        line = char;
+        lines++;
+        if (lines >= maxLines)
+            return;
+    }
+    else
+        line += char;
+} if (lines < maxLines)
+    ctx.fillText(line, x, y + lines * lineHeight); }
+function drawBean(ctx,x,y) { paintCharacter(ctx,'smug',x-140,y-140,280); }
+function drawShape(ctx, id) { paintShape(ctx, id, 270, 240, 216); }
+async function draw(canvas, card) {
+    canvas.width = 750;
+    canvas.height = 1000;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = light.paper;
+    ctx.fillRect(0, 0, 750, 1000);
+    ctx.fillStyle = light.ink;
+    ctx.font = '600 24px sans-serif';
+    ctx.fillText('通通  /  日常小事，认真庆祝', 48, 60);
+    ctx.fillStyle = light.lemon; ctx.fillRect(0, 92, 750, 370); ctx.fillStyle = light.ink;
+    const p = card.payload;
+    wrap(ctx, p.title, 48, 164, 650, 54, 68, 2);
+    if (p.crestSeed !== undefined) {
+        ctx.fillStyle = light.lemon;
+        ctx.fillRect(267, 246, 216, 216);
+        ctx.fillStyle = light.ink;
+        crest(p.crestSeed).cells.forEach(([x, y]) => ctx.fillRect(267 + x * 18, 246 + y * 18, 18, 18));
+    }
+    else if (p.shape) {
+        drawShape(ctx, p.shape);
+    }
+    else {
+        drawBean(ctx, 300, 330);
+    }
+    if (p.crestSeed !== undefined || p.shape) paintCharacter(ctx, p.crestSeed !== undefined ? 'buddy' : 'hello', 530, 285, 145);
+    ctx.fillStyle = light.ink;
+    if (card.kind === 'report') {
+        const r = p.report;
+        wrap(ctx, r.summary, 48, 485, 650, 30, 44, 2);
+        r.awards.forEach((a, i) => wrap(ctx, `${a.name} · ${a.nickname}`, 48, 610 + i * 52, 650, 26, 40, 1));
+    }
+    else {
+        wrap(ctx, p.text || '', 48, 505, 650, 34, 48, 3);
+        if (p.stats) {
+            ctx.font = '800 52px sans-serif';
+            p.stats.forEach((v, i) => { ctx.fillText(String(v), 48 + i * 210, 720); ctx.font = '20px sans-serif'; ctx.fillText((card.kind === 'team' ? ['赛季积分'] : ['连续天数', '个人战力', '累计记录'])[i] || '', 48 + i * 210, 755); ctx.font = '800 52px sans-serif'; });
+        }
+    }
+    ctx.fillStyle = light.ink;
+    ctx.fillRect(48, 810, 654, 2);
+    if (card.code.image) {
+        const image = canvas.createImage();
+        await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = 'data:image/png;base64,' + card.code.image; });
+        ctx.drawImage(image, 538, 834, 160, 160);
+    }
+    else {
+        ctx.strokeStyle = light.muted;
+        ctx.strokeRect(548, 844, 130, 130);
+        ctx.fillStyle = light.muted;
+        wrap(ctx, '本地测试码', 558, 884, 110, 18, 28, 1);
+        wrap(ctx, '不可扫描', 558, 912, 110, 18, 28, 1);
+    }
+    ctx.fillStyle = light.muted;
+    wrap(ctx, '今天，也要轻轻松松。', 48, 880, 440, 24, 36, 2);
+    return canvas;
+}
+module.exports = { draw };

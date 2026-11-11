@@ -1,0 +1,1 @@
+.medals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28rpx 12rpx}.medal{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:12px;gap:8rpx}.medal image{width:60px;height:60px;max-width:100%}.locked image{opacity:.4;filter:grayscale(1)}

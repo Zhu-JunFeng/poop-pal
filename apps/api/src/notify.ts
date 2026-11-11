@@ -1,0 +1,37 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma, User } from '@prisma/client';
+import { Wechat } from './wechat';
+import { dayKeyOf, dayStart, weekKeyOf } from './domain';
+import { config } from './config';
+import { ensure } from './errors';
+export const templates = JSON.parse(process.env.WX_NOTIFY_TEMPLATES || '{}') as Record<string, {
+    id: string;
+    field: string;
+}>;
+const copy: Record<string, string> = { daily_remind: '今天还没留下记录。', weekly_report: '本周战报出来了。', rank_up: '圈内的队伍排名有变化。', last_one: '全队就等你一个了。' };
+@Injectable()
+export class Notify {
+    constructor(private wx: Wechat) { }
+    list() { return { available: Object.keys(templates).length > 0, items: Object.entries(templates).map(([key, t]) => ({ key, id: t.id })), reason: Object.keys(templates).length ? '' : '尚未配置微信订阅消息模板' }; }
+    async grant(tx: Prisma.TransactionClient, userId: string, template: string, now: Date) { ensure(!!templates[template] && !!copy[template], '尚未配置此通知'); await tx.notificationGrant.create({ data: { userId, template, createdAt: now } }); return { ok: true }; }
+    async queue(tx: Prisma.TransactionClient, u: User, template: string, key: string, now: Date) {
+        if (!templates[template] || !copy[template] || u.deletedAt)
+            return;
+        if (await tx.notification.findUnique({ where: { key } }))
+            return;
+        const day = dayKeyOf(now), start = dayStart(day), week = dayStart(weekKeyOf(day));
+        const cap = template === 'daily_remind' ? 3 : 1;
+        const since = template === 'rank_up' ? start : week;
+        if (await tx.notification.count({ where: { userId: u.id, createdAt: { gte: start }, status: { in: ['queued', 'sent', 'unknown', 'mock'] } } }) >= 2)
+            return;
+        if (await tx.notification.count({ where: { userId: u.id, template, createdAt: { gte: since }, status: { in: ['queued', 'sent', 'unknown', 'mock'] } } }) >= cap)
+            return;
+        const grant = await tx.notificationGrant.findFirst({ where: { userId: u.id, template, usedAt: null }, orderBy: { createdAt: 'asc' } });
+        if (!grant)
+            return;
+        await tx.notificationGrant.update({ where: { id: grant.id }, data: { usedAt: now } });
+        await tx.notification.create({ data: { userId: u.id, template, key, status: 'queued', payload: { text: copy[template] }, createdAt: now } });
+    }
+    async send(openid: string, template: string, text: string) { if (config.WX_MOCK === 'true')
+        return 'mock'; const t = templates[template]; const r = await this.wx.json(`https://api.weixin.qq.com/cgi-bin/message/subscribe/send?access_token=${await this.wx.token()}`, { touser: openid, template_id: t.id, page: template === 'weekly_report' ? 'pages/team/index' : 'pages/home/index', data: { [t.field]: { value: text } }, miniprogram_state: config.APP_ENV === 'prod' ? 'formal' : 'trial' }); return r.errcode === 0 ? 'sent' : 'failed'; }
+}

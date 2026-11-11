@@ -1,0 +1,1 @@
+.history-shape{display:flex;align-items:center;gap:16rpx}.history-shape image{width:56px;height:56px;flex-shrink:0}

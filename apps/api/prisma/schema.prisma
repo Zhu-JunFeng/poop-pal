@@ -1,0 +1,398 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  entitlements         Entitlement[]       @relation("Entitlement_user")
+  orders               Order[]             @relation("Order_user")
+  requests             Idempotency[]       @relation("Idempotency_user")
+  notifications        Notification[]      @relation("Notification_user")
+  grants               NotificationGrant[] @relation("NotificationGrant_user")
+  shares               Share[]             @relation("Share_user")
+  testResult           TestResult?         @relation("TestResult_user")
+  achievements         UserAchievement[]   @relation("UserAchievement_user")
+  applications         TeamApplication[]   @relation("TeamApplication_user")
+  memberships          TeamMember[]        @relation("TeamMember_user")
+  ownedTeams           Team[]              @relation("Team_owner")
+  receivedReactions    Reaction[]          @relation("Reaction_recipient")
+  sentReactions        Reaction[]          @relation("Reaction_sender")
+  receivedBuddyInvites Buddy[]             @relation("Buddy_recipient")
+  sentBuddyInvites     Buddy[]             @relation("Buddy_sender")
+  records              Record[]            @relation("Record_user")
+  id                   String              @id @default(uuid()) @db.Uuid
+  openid               String              @unique
+  nickname             String              @default("匿名蹲友")
+  inviteCode           String              @unique @map("invite_code")
+  settings             Json                @default("{\"visibility\":\"team\",\"noteVisible\":false,\"theme\":\"light\",\"sound\":true,\"lastOneNotify\":false}")
+  power                Int                 @default(0)
+  streak               Int                 @default(0)
+  maxStreak            Int                 @default(0) @map("max_streak")
+  lastRecordDay        String?             @map("last_record_day")
+  rescueUsedAt         DateTime?           @map("rescue_used_at") @db.Timestamptz
+  personaCode          String?             @map("persona_code")
+  birthday             String?
+  tokenVersion         Int                 @default(0) @map("token_version")
+  deletedAt            DateTime?           @map("deleted_at") @db.Timestamptz
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("user")
+}
+
+model Record {
+  reactions  Reaction[] @relation("Reaction_record")
+  user       User       @relation("Record_user", fields: [userId], references: [id], onDelete: Cascade)
+  id         String     @id @default(uuid()) @db.Uuid
+  userId     String     @map("user_id") @db.Uuid
+  ts         DateTime   @db.Timestamptz
+  dayKey     String     @map("day_key")
+  shape      Int
+  feeling    Int?
+  durationS  Int?       @map("duration_s")
+  placeTag   String?    @map("place_tag")
+  note       String?
+  isBackfill Boolean    @default(false) @map("is_backfill")
+  counted    Boolean    @default(false)
+  review     String
+  reviewId   Int        @map("review_id")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId, ts])
+  @@index([dayKey, userId])
+  @@map("record")
+}
+
+model Buddy {
+  recipient  User      @relation("Buddy_recipient", fields: [bUser], references: [id], onDelete: Cascade)
+  sender     User      @relation("Buddy_sender", fields: [aUser], references: [id], onDelete: Cascade)
+  id         String    @id @default(uuid()) @db.Uuid
+  aUser      String    @map("a_user") @db.Uuid
+  bUser      String    @map("b_user") @db.Uuid
+  status     String    @default("pending")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz
+
+  @@unique([aUser, bUser])
+  @@map("buddy")
+}
+
+model Reaction {
+  recipient User     @relation("Reaction_recipient", fields: [toUser], references: [id], onDelete: Cascade)
+  sender    User     @relation("Reaction_sender", fields: [fromUser], references: [id], onDelete: Cascade)
+  record    Record   @relation("Reaction_record", fields: [recordId], references: [id], onDelete: Cascade)
+  id        String   @id @default(uuid()) @db.Uuid
+  recordId  String   @map("record_id") @db.Uuid
+  fromUser  String   @map("from_user") @db.Uuid
+  toUser    String   @map("to_user") @db.Uuid
+  sticker   Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([recordId, fromUser])
+  @@map("reaction")
+}
+
+model Team {
+  events          HallEvent[]       @relation("HallEvent_team")
+  reports         WeeklyReport[]    @relation("WeeklyReport_team")
+  bosses          Boss[]            @relation("Boss_team")
+  seasons         TeamSeason[]      @relation("TeamSeason_team")
+  weekly          TeamWeekly[]      @relation("TeamWeekly_team")
+  daily           TeamDaily[]       @relation("TeamDaily_team")
+  applications    TeamApplication[] @relation("TeamApplication_team")
+  memberships     TeamMember[]      @relation("TeamMember_team")
+  shard           LeagueShard?      @relation("Team_shard", fields: [shardId], references: [id], onDelete: SetNull)
+  owner           User              @relation("Team_owner", fields: [ownerId], references: [id], onDelete: Cascade)
+  id              String            @id @default(uuid()) @db.Uuid
+  name            String            @db.VarChar(12)
+  type            String
+  ownerId         String            @map("owner_id") @db.Uuid
+  code            String            @unique
+  codeExpireAt    DateTime          @map("code_expire_at") @db.Timestamptz
+  crestSeed       Int               @map("crest_seed")
+  requireApproval Boolean           @default(false) @map("require_approval")
+  shardId         String?           @map("shard_id") @db.Uuid
+  seasonPoints    Decimal           @default(0) @map("season_points") @db.Decimal(12, 2)
+  suspect         Boolean           @default(false)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  disbandedAt     DateTime?         @map("disbanded_at") @db.Timestamptz
+
+  @@map("team")
+}
+
+model TeamMember {
+  user     User      @relation("TeamMember_user", fields: [userId], references: [id], onDelete: Cascade)
+  team     Team      @relation("TeamMember_team", fields: [teamId], references: [id], onDelete: Cascade)
+  id       String    @id @default(uuid()) @db.Uuid
+  teamId   String    @map("team_id") @db.Uuid
+  userId   String    @map("user_id") @db.Uuid
+  type     String
+  role     String    @default("member")
+  joinedAt DateTime  @map("joined_at") @db.Timestamptz
+  leftAt   DateTime? @map("left_at") @db.Timestamptz
+
+  @@index([teamId, leftAt])
+  @@index([userId, leftAt])
+  @@map("team_member")
+}
+
+model TeamApplication {
+  user      User     @relation("TeamApplication_user", fields: [userId], references: [id], onDelete: Cascade)
+  team      Team     @relation("TeamApplication_team", fields: [teamId], references: [id], onDelete: Cascade)
+  id        String   @id @default(uuid()) @db.Uuid
+  teamId    String   @map("team_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  status    String   @default("pending")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([teamId, userId])
+  @@map("team_application")
+}
+
+model TeamDaily {
+  team           Team    @relation("TeamDaily_team", fields: [teamId], references: [id], onDelete: Cascade)
+  teamId         String  @map("team_id") @db.Uuid
+  dayKey         String  @map("day_key")
+  s              Decimal @db.Decimal(6, 2)
+  k              Decimal @db.Decimal(4, 3)
+  memberScores   Json    @map("member_scores")
+  fullAttendance Boolean @map("full_attendance")
+  settled        Boolean @default(false)
+
+  @@id([teamId, dayKey])
+  @@map("team_daily")
+}
+
+model LeagueShard {
+  teams     Team[]   @relation("Team_shard")
+  id        String   @id @default(uuid()) @db.Uuid
+  pool      Int
+  seasonKey String   @map("season_key")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("league_shard")
+}
+
+model TeamSeason {
+  team      Team    @relation("TeamSeason_team", fields: [teamId], references: [id], onDelete: Cascade)
+  teamId    String  @map("team_id") @db.Uuid
+  seasonKey String  @map("season_key")
+  points    Decimal @db.Decimal(12, 2)
+  rank      Int?
+
+  @@id([teamId, seasonKey])
+  @@map("team_season")
+}
+
+model Boss {
+  team    Team    @relation("Boss_team", fields: [teamId], references: [id], onDelete: Cascade)
+  teamId  String  @map("team_id") @db.Uuid
+  weekKey String  @map("week_key")
+  hp      Decimal @db.Decimal(8, 2)
+  damage  Decimal @default(0) @db.Decimal(8, 2)
+  claimed Boolean @default(false)
+
+  @@id([teamId, weekKey])
+  @@map("boss")
+}
+
+model WeeklyReport {
+  team      Team     @relation("WeeklyReport_team", fields: [teamId], references: [id], onDelete: Cascade)
+  teamId    String   @map("team_id") @db.Uuid
+  weekKey   String   @map("week_key")
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@id([teamId, weekKey])
+  @@map("weekly_report")
+}
+
+model Achievement {
+  users     UserAchievement[] @relation("UserAchievement_achievement")
+  code      String            @id
+  name      String
+  category  String
+  rarity    String
+  condition Json
+  hidden    Boolean           @default(false)
+  active    Boolean           @default(true)
+
+  @@map("achievement")
+}
+
+model UserAchievement {
+  achievement Achievement @relation("UserAchievement_achievement", fields: [code], references: [code], onDelete: Cascade)
+  user        User        @relation("UserAchievement_user", fields: [userId], references: [id], onDelete: Cascade)
+  userId      String      @map("user_id") @db.Uuid
+  code        String
+  progress    Int         @default(0)
+  unlockedAt  DateTime?   @map("unlocked_at") @db.Timestamptz
+
+  @@id([userId, code])
+  @@map("user_achievement")
+}
+
+model TestResult {
+  user      User     @relation("TestResult_user", fields: [userId], references: [id], onDelete: Cascade)
+  userId    String   @id @map("user_id") @db.Uuid
+  answers   Json
+  result    Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("test_result")
+}
+
+model HallEvent {
+  team      Team     @relation("HallEvent_team", fields: [teamId], references: [id], onDelete: Cascade)
+  id        Int      @id @default(autoincrement())
+  teamId    String   @map("team_id") @db.Uuid
+  kind      String
+  text      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([teamId, id])
+  @@map("hall_event")
+}
+
+model HallSnapshot {
+  scope     String   @id
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("hall_snapshot")
+}
+
+model Share {
+  events    ShareEvent[] @relation("ShareEvent_share")
+  user      User?        @relation("Share_user", fields: [userId], references: [id], onDelete: SetNull)
+  scene     String       @id @db.VarChar(32)
+  userId    String?      @map("user_id") @db.Uuid
+  kind      String
+  payload   Json
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("share")
+}
+
+model ShareEvent {
+  share     Share    @relation("ShareEvent_share", fields: [scene], references: [scene], onDelete: Cascade)
+  id        String   @id @default(uuid()) @db.Uuid
+  scene     String   @db.VarChar(32)
+  action    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("share_event")
+}
+
+model NotificationGrant {
+  user      User      @relation("NotificationGrant_user", fields: [userId], references: [id], onDelete: Cascade)
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  template  String
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("notification_grant")
+}
+
+model Notification {
+  user      User     @relation("Notification_user", fields: [userId], references: [id], onDelete: Cascade)
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  template  String
+  key       String   @unique
+  status    String
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("notification")
+}
+
+model Idempotency {
+  user        User     @relation("Idempotency_user", fields: [userId], references: [id], onDelete: Cascade)
+  key         String   @id
+  userId      String   @map("user_id") @db.Uuid
+  fingerprint String
+  response    Json
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz
+
+  @@map("idempotency")
+}
+
+model JobRun {
+  key         String   @id
+  completedAt DateTime @default(now()) @map("completed_at") @db.Timestamptz
+
+  @@map("job_run")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actor     String?
+  action    String
+  targetId  String   @map("target_id")
+  detail    Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("audit_log")
+}
+
+model Product {
+  orders   Order[] @relation("Order_product")
+  id       String  @id
+  name     String
+  type     String
+  priceFen Int     @map("price_fen")
+  active   Boolean @default(false)
+
+  @@map("product")
+}
+
+model Order {
+  product    Product  @relation("Order_product", fields: [productId], references: [id], onDelete: Cascade)
+  user       User     @relation("Order_user", fields: [userId], references: [id], onDelete: Cascade)
+  id         String   @id @default(uuid()) @db.Uuid
+  outTradeNo String   @unique @map("out_trade_no")
+  userId     String   @map("user_id") @db.Uuid
+  productId  String   @map("product_id")
+  amountFen  Int      @map("amount_fen")
+  status     String   @default("created")
+  wxOrderId  String?  @unique @map("wx_order_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("order")
+}
+
+model Entitlement {
+  user      User      @relation("Entitlement_user", fields: [userId], references: [id], onDelete: Cascade)
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  productId String    @map("product_id")
+  sourceKey String    @unique @map("source_key")
+  expireAt  DateTime? @map("expire_at") @db.Timestamptz
+
+  @@map("entitlement")
+}
+
+model Config {
+  key   String @id
+  value Json
+
+  @@map("config")
+}
+
+model TeamWeekly {
+  team       Team    @relation("TeamWeekly_team", fields: [teamId], references: [id], onDelete: Cascade)
+  teamId     String  @map("team_id") @db.Uuid
+  weekKey    String  @map("week_key")
+  points     Decimal @db.Decimal(12, 2)
+  multiplier Decimal @db.Decimal(4, 2)
+  rank       Int?
+  settled    Boolean @default(false)
+
+  @@id([teamId, weekKey])
+  @@map("team_weekly")
+}

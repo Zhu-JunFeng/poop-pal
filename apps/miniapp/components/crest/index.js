@@ -1,0 +1,3 @@
+const { crest } = require('../../shared/index');
+Component({ properties: { seed: Number, size: { type: Number, value: 64 } }, data: { src: '' }, observers: { seed(seed) { const c = crest(seed); const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect x="1" y="1" width="118" height="118" rx="20" fill="#F8E69A" stroke="#25242B" stroke-width="3"/>' + c.cells.map(([x, y]) => `<rect x="${x * 8 + 12}" y="${y * 8 + 12}" width="8" height="8" fill="#25242B"/>`).join('') + '</svg>'; const b = new Uint8Array(svg.length); for (let i = 0; i < svg.length; i++)
+            b[i] = svg.charCodeAt(i); this.setData({ src: 'data:image/svg+xml;base64,' + wx.arrayBufferToBase64(b.buffer) }); } } });

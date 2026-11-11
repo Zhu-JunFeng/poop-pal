@@ -1,0 +1,2 @@
+const { page, request } = require('../../utils/page');
+page({ data: { items: [], unlocked: 0, selected: null }, async load() { const r = await request('/achievements'); this.setData({ items: r.items, unlocked: r.items.filter(m => m.unlockedAt).length }); }, methods: { detail(e) { this.setData({ selected: this.data.items.find(m => m.code === e.currentTarget.dataset.code) }); }, close() { this.setData({ selected: null }); } } });

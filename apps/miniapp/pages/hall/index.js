@@ -1,0 +1,3 @@
+const { page, request } = require('../../utils/page');
+page({ data: { hall: null }, async load() { this.setData({ hall: await request('/hall/overview') }); }, onShow() { clearInterval(this.timer); this.timer = setInterval(() => { if (!this.data.offline)
+        request('/hall/events').then(r => this.setData({ 'hall.events': r.items })).catch(() => { }); }, 60000); }, onHide() { clearInterval(this.timer); }, onUnload() { clearInterval(this.timer); }, methods: { report(e) { this.act(async () => { await request('/hall/report', 'POST', { targetType: 'team_name', targetId: e.currentTarget.dataset.id }); wx.showToast({ title: '已收到反馈', icon: 'none' }); }); } } });

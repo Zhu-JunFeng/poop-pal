@@ -1,0 +1,1 @@
+.report-cover{position:relative;overflow:hidden;background:var(--c-primary);color:var(--c-on-primary);padding-top:250rpx}.report-cover .caption{color:var(--c-on-primary)}.report-character{position:absolute;width:280rpx;height:280rpx;right:20rpx;top:-10rpx;transform:rotate(8deg)}.report-cover .hero{font-size:32px}.ticket{background:var(--c-surface)}.ticket .title{font-size:24px}
