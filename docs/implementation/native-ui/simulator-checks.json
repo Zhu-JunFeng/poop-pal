@@ -1,5 +1,5 @@
 {
-  "account": "sim_74af0d63",
+  "account": "sim_e4e6e75a",
   "checks": [
     "native login and home",
     "timer persists across relaunch; ending does not save record",
@@ -14,6 +14,8 @@
     "12-question versioned personality and native card",
     "native JSON export download",
     "native text review rejection retains input and retry succeeds",
+    "native buddy invitation preview and explicit acceptance",
+    "native buddy, fortune and earned medal Canvas cards",
     "dark theme and reduced motion"
   ]
 }

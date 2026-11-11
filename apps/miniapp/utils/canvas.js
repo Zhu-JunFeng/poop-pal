@@ -14,7 +14,7 @@ function wrap(ctx, text, x, y, width, size, lineHeight, maxLines) { ctx.font = `
         line += char;
 } if (lines < maxLines)
     ctx.fillText(line, x, y + lines * lineHeight); }
-function drawBean(ctx,x,y) { paintCharacter(ctx,'smug',x-140,y-140,280); }
+function drawBean(ctx,x,y,pose='smug') { paintCharacter(ctx,pose,x-140,y-140,280); }
 function drawShape(ctx, id) { paintShape(ctx, id, 270, 240, 216); }
 async function draw(canvas, card) {
     canvas.width = 750;
@@ -38,7 +38,7 @@ async function draw(canvas, card) {
         drawShape(ctx, p.shape);
     }
     else {
-        drawBean(ctx, 300, 330);
+        drawBean(ctx, 300, 330, card.kind==='buddy'?'heart':['achievement','tier','champion'].includes(card.kind)?'cheer':'smug');
     }
     if (p.crestSeed !== undefined || p.shape) paintCharacter(ctx, p.crestSeed !== undefined ? 'buddy' : 'hello', 530, 285, 145);
     ctx.fillStyle = light.ink;
@@ -54,6 +54,7 @@ async function draw(canvas, card) {
             p.stats.forEach((v, i) => { ctx.fillText(String(v), 48 + i * 210, 720); ctx.font = '20px sans-serif'; ctx.fillText((card.kind === 'team' ? ['赛季积分'] : ['连续天数', '个人战力', '累计记录'])[i] || '', 48 + i * 210, 755); ctx.font = '800 52px sans-serif'; });
         }
     }
+    if(p.caption){ctx.fillStyle=light.muted;wrap(ctx,p.caption,48,778,650,20,26,1);}
     ctx.fillStyle = light.ink;
     ctx.fillRect(48, 810, 654, 2);
     if (card.code.image) {

@@ -28,6 +28,7 @@ test.each(['team', 'buddies'])('%s reaction sends the chosen sticker and retains
     harness(`pages/${route}/index.js`, {
         '../../shared/index': {},
         '../../utils/replies': {replyPresets:[],replyMethods:{}},
+        '../../utils/request': {raw:jest.fn()},
         '../../utils/page': { page: (o: unknown) => opts = o, request: async (...args: any[]) => {calls.push(args);if(failure)throw Error('offline');} }
     }, {showToast});
     const p = { ...opts.methods, data: {...opts.data}, setData(patch: object) {Object.assign(this.data,patch);}, act: async(fn:()=>Promise<void>)=>{try{await fn();}catch{}} };

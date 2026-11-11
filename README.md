@@ -113,7 +113,7 @@ pnpm dev:docker
 
 ### 完整产品增量开发（2026-11-11）
 
-当前分支 `feature/full-product`，基线标签 `beta-local-baseline`。已补充可恢复计时、免费本人 JSON/CSV 导出、审核短句回应和 12 题/16 型人格测试；旧 8 题结果保持兼容。先运行 `pnpm db:deploy`、`pnpm build`，再启动 `pnpm start:local`。本机 API 仍在 `http://127.0.0.1:3100`，设计示例预览用 `pnpm dev:ui`（3200端口，不读取真实记录）。
+当前分支 `feature/full-product`，基线标签 `beta-local-baseline`。已补充可恢复计时、免费本人 JSON/CSV 导出、审核短句回应、专属搭子邀请与独立纪念卡、12 题/16 型人格测试；旧 8 题结果保持兼容。先运行 `pnpm db:deploy`、`pnpm build`，再启动 `pnpm start:local`。本机 API 仍在 `http://127.0.0.1:3100`，设计示例预览用 `pnpm dev:ui`（3200端口，不读取真实记录）。
 
 验证命令：`pnpm lint && pnpm test && pnpm build`、`pnpm test:integration`、`pnpm test:extras`。开发者工具自动化开启后运行 `pnpm test:wechat`；请在构建完成后顺序执行，避免自动重编译中断模拟器连接。
 

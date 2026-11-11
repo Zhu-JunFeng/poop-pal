@@ -4,6 +4,7 @@ import { Prisma, User } from '@prisma/client';
 import { randomUUID, createHash } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
+import { Social } from './social';
 import { Exports } from './exports';
 import { Notify } from './notify';
 import { Db } from './db';
@@ -20,7 +21,7 @@ const safeUser = (u: User) => ({ id: u.id, nickname: u.nickname, inviteCode: u.i
 const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
 @Controller()
 export class Api {
-    constructor(private db: Db, private wx: Wechat, private growth: Growth, private teams: Teams, private records: Records, private notify: Notify, private exports: Exports) { }
+    constructor(private db: Db, private wx: Wechat, private growth: Growth, private teams: Teams, private records: Records, private notify: Notify, private exports: Exports, private social: Social) { }
     tokens(u: User) { const data = { sub: u.id, v: u.tokenVersion }; return { token: jwt.sign({ ...data, kind: 'access' }, config.JWT_SECRET, { expiresIn: '7d' }), refreshToken: jwt.sign({ ...data, kind: 'refresh' }, config.JWT_SECRET, { expiresIn: '30d' }) }; }
     async auth(token: string, kind = 'access') { let claims; try {
         claims = jwt.verify(token, config.JWT_SECRET) as {
@@ -89,7 +90,10 @@ export class Api {
                 const s = await this.db.share.findUnique({ where: { scene } });
                 if (!s)
                     throw notFound();
-                data = { kind: s.kind, payload: s.payload };
+                if (s.kind === 'buddy') {
+                    const preview = await this.social.preview(this.db, scene, now);
+                    data = { kind: 'buddy', payload: { nickname: preview.user.nickname, expiresAt: preview.expiresAt } };
+                } else data = { kind: s.kind, payload: s.payload };
             }
             else {
                 const user = u!;
@@ -147,6 +151,8 @@ export class Api {
         }
     }
     async dispatch(tx: Tx, method: string, path: string, b: Record<string, unknown>, q: Request['query'], u: User, now: Date): Promise<unknown> {
+        if (path === '/buddies/link' && method === 'POST') return this.social.invite(tx, u, b, now);
+        if (path === '/buddies/link/accept' && method === 'POST') return this.social.accept(tx, u, b, now);
         if (path === '/me/exports' && method === 'POST') return this.exports.create(tx, u.id, b, now);
         if (path === '/me/timer') {
             if (method === 'GET') return { draft: await tx.timerDraft.findUnique({ where: { userId: u.id } }), serverNow: now };
@@ -273,6 +279,7 @@ export class Api {
                 throw notFound();
             if (method === 'DELETE' && !m[2]) {
                 await tx.buddy.update({ where: { id: buddy.id }, data: { status: 'unbound' } });
+                await tx.share.updateMany({ where: { kind: 'buddy', userId: { in: [buddy.aUser, buddy.bUser] } }, data: { payload: { revoked: true } } });
                 return { ok: true };
             }
             if (method === 'GET' && m[2]) {
@@ -322,7 +329,7 @@ export class Api {
             const id = uuid.parse(m[1]), action = m[2] || '';
             const t = await this.teams.access(tx, id, u.id);
             if (!action && method === 'GET')
-                return this.teams.detail(tx, id, u.id, now);
+                return { ...await this.teams.detail(tx, id, u.id, now), champion: await tx.teamWeekly.findFirst({ where: { teamId: id, settled: true, rank: 1, points: { gt: 0 } }, orderBy: { weekKey: 'desc' }, select: { weekKey: true } }) };
             if (action === 'daily' && method === 'GET') {
                 const d = q.day ? z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(q.day) : day;
                 const r = await this.teams.score(tx, id, d);
@@ -453,10 +460,30 @@ export class Api {
         if (path === '/persona/result' && method === 'GET')
             return (await tx.testResult.findUnique({ where: { userId: u.id } }))?.result || null;
         if (path === '/cards' && method === 'POST') {
-            const data = z.object({ kind: z.enum(['record', 'team', 'report', 'persona']), id: z.string().optional(), version: z.literal('persona-12-v1').optional() }).strict().parse(b);
+            const data = z.object({ kind: z.enum(['record', 'team', 'report', 'persona', 'buddy', 'fortune', 'achievement', 'tier', 'champion']), id: z.string().optional(), version: z.literal('persona-12-v1').optional() }).strict().parse(b);
+            if (data.kind === 'buddy') {
+                const invitation = await this.social.invite(tx, u, {}, now);
+                return { kind: 'buddy', payload: { title: '一起当搭子吧', text: `${u.nickname} 给你留了一个位置。接受后才建立关系。`, caption: `有效至 ${new Date(Date.parse(invitation.expiresAt)+8*3600000).toISOString().slice(0,16).replace('T',' ')}（北京时间）` }, scene: invitation.scene, code: await this.wx.acode(invitation.scene) };
+            }
             let payload: unknown;
             let publicPayload: unknown = {};
-            if (data.kind === 'record') {
+            if (data.kind === 'fortune') {
+                const index = parseInt(createHash('sha256').update(u.id + day).digest('hex').slice(0, 8), 16) % 12;
+                payload = { title: '今日吉便', text: content.fortunes[index], caption: `业务日 ${day} · 娱乐小签` };
+            } else if (data.kind === 'achievement') {
+                const medal = await tx.userAchievement.findUnique({ where: { userId_code: { userId: u.id, code: z.string().regex(/^[A-G][0-9]{2}$/).parse(data.id) } }, include: { achievement: true } });
+                ensure(medal?.unlockedAt, '先获得这枚勋章，再来留念吧');
+                payload = { title: medal.achievement.name, text: '普通的小日子，也值得一枚勋章。', caption: `获得于 ${medal.unlockedAt!.toISOString().slice(0,10)}` };
+            } else if (data.kind === 'tier') {
+                const tier = tierOf('personal', u.power);
+                ensure(tier.code > 0, '再记些日常，晋级后就能留念啦');
+                payload = { title: tier.name, text: '新的段位，稳稳到达。', caption: `当前个人战力 ${u.power} · ${day}` };
+            } else if (data.kind === 'champion') {
+                const team = await this.teams.access(tx, uuid.parse(data.id), u.id);
+                const winner = await tx.teamWeekly.findFirst({ where: { teamId: team.id, rank: 1, settled: true, points: { gt: 0 } }, orderBy: { weekKey: 'desc' } });
+                ensure(winner, '还没有已结算的冠军成绩');
+                payload = { title: '本分区周冠军', text: `${team.name} · ${winner.weekKey} 开始的竞赛周，已结算 ${Number(winner.points)} 分。`, crestSeed: team.crestSeed, caption: '依据已结算成绩，不代表实时榜单' };
+            } else if (data.kind === 'record') {
                 const r = await tx.record.findFirst({ where: { id: data.id ? uuid.parse(data.id) : undefined, userId: u.id }, orderBy: { ts: 'desc' } });
                 if (!r)
                     throw notFound();

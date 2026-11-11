@@ -42,6 +42,21 @@ async function main(){
  const revoked=await ok('/me/exports','POST',{format:'json'},b.token);
  await ok('/me/account','DELETE',{confirm:true},b.token);
  assert.equal((await fetch(base+revoked.downloadPath)).status,404);checks++;
- console.log(JSON.stringify({run,passed:checks,scenarios:['own-only raw export','null and zero','CSV formula escaping','download token rejection','deletion revocation','text moderation','mutually exclusive reply payload','concurrent replay','sticker/text shared uniqueness','private record reply access']},null,2));
+ const [d,e]=await Promise.all(['d','e'].map(n=>ok('/auth/login','POST',{code:'local:'+run+n})));
+ const link=await ok('/buddies/link','POST',{},d.token);
+ const landing=await ok('/scene/'+link.scene);assert.deepEqual(Object.keys(landing.payload).sort(),['expiresAt','nickname']);checks++;
+ assert.equal((await api('/buddies/link/accept','POST',{scene:link.scene},d.token)).status,409);checks++;
+ await ok('/me/settings','PATCH',{visibility:'self'},d.token);
+ const buddyCard=await ok('/cards','POST',{kind:'buddy'},d.token);assert.equal(buddyCard.scene,link.scene);assert.equal(buddyCard.code.mock,true);
+ const joined=await Promise.all([1,2].map(()=>ok('/buddies/link/accept','POST',{scene:link.scene},e.token)));
+ assert.equal(joined[0].id,joined[1].id);assert.equal((await ok('/buddies','GET',undefined,e.token)).items.length,1);assert.equal((await ok('/me','GET',undefined,d.token)).settings.visibility,'self');checks++;
+ const refreshed=await ok('/buddies/link','POST',{refresh:true},d.token);assert.notEqual(refreshed.scene,link.scene);assert.equal((await api('/scene/'+link.scene)).status,404);checks++;
+ await ok('/buddies/'+joined[0].id,'DELETE',{},e.token);assert.equal((await api('/buddies/link/accept','POST',{scene:refreshed.scene},e.token)).status,404);checks++;
+ const fortune=await ok('/cards','POST',{kind:'fortune'},d.token);assert.equal(fortune.payload.text,(await ok('/daily/fortune','GET',undefined,d.token)).text);
+ assert.equal((await api('/cards','POST',{kind:'tier'},d.token)).status,409);checks++;
+ assert.equal((await api('/cards','POST',{kind:'achievement',id:'A01'},d.token)).status,409);checks++;
+ await ok('/records','POST',{shape:1},d.token);const medalCard=await ok('/cards','POST',{kind:'achievement',id:'A01'},d.token);assert(medalCard.payload.title);checks++;
+ const emptyTeam=await ok('/teams','POST',{name:'无冠军验证队',type:'pal'},e.token);assert.equal((await api('/cards','POST',{kind:'champion',id:emptyTeam.team.id},e.token)).status,409);checks++;
+ console.log(JSON.stringify({run,passed:checks,scenarios:['own-only raw export','null and zero','CSV formula escaping','download token rejection','deletion revocation','text moderation','mutually exclusive reply payload','concurrent replay','sticker/text shared uniqueness','private record reply access','versioned quiz compatibility','buddy invitation refresh/revocation/privacy','earned-only independent cards']},null,2));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

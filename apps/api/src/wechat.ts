@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { Db } from './db';
 import { config } from './config';
 import { BizError } from './errors';
 @Injectable()
 export class Wechat {
+    constructor(private db: Db) {}
     private access = '';
     private expires = 0;
     async json(url: string, body?: unknown) { const r = await fetch(url, { method: body ? 'POST' : 'GET', body: body ? JSON.stringify(body) : undefined, headers: body ? { 'Content-Type': 'application/json' } : undefined, signal: AbortSignal.timeout(8000) }); if (!r.ok)
@@ -37,6 +39,6 @@ export class Wechat {
             throw new BizError(422, 3004, '换个说法');
     }
     async acode(scene: string) { if (config.WX_MOCK === 'true')
-        return { mock: true, image: null, label: '本地测试码不可扫描' }; const r = await fetch(`https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token=${await this.token()}`, { method: 'POST', body: JSON.stringify({ scene, page: 'pages/test/index', check_path: config.APP_ENV === 'prod', env_version: config.APP_ENV === 'prod' ? 'release' : 'trial' }), signal: AbortSignal.timeout(8000) }); if (!r.ok || !r.headers.get('content-type')?.startsWith('image/'))
-        throw new BizError(503, 5000, '图片暂时未生成'); return { mock: false, image: Buffer.from(await r.arrayBuffer()).toString('base64') }; }
+        return { mock: true, image: null, label: '本地测试码不可扫描' }; const cacheKey = `wxcode:v1:${config.WX_APPID}:${config.APP_ENV}:${scene}`; const cached = await this.db.redis.get(cacheKey); if(cached) return {mock:false,image:cached}; const r = await fetch(`https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token=${await this.token()}`, { method: 'POST', body: JSON.stringify({ scene, page: 'pages/test/index', check_path: config.APP_ENV === 'prod', env_version: config.APP_ENV === 'prod' ? 'release' : 'trial' }), signal: AbortSignal.timeout(8000) }); if (!r.ok || !r.headers.get('content-type')?.startsWith('image/'))
+        throw new BizError(503, 5000, '图片暂时未生成'); const image = Buffer.from(await r.arrayBuffer()).toString('base64'); await this.db.redis.set(cacheKey, image, 'EX', 30 * 86400); return { mock: false, image };  }
 }

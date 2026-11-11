@@ -1,3 +1,6 @@
+import { Api } from '../src/api';
+import { Exports } from '../src/exports';
+import { Social } from '../src/social';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Db } from '../src/db';
@@ -7,7 +10,7 @@ import { Teams } from '../src/teams';
 import { Notify } from '../src/notify';
 import { Records } from '../src/records';
 import { addDays, dayStart } from '../src/domain';
-const db = new Db(), wx = new Wechat(), growth = new Growth(), notify = new Notify(wx), teams = new Teams(db, growth, notify), records = new Records(growth, teams, wx);
+const db = new Db(), wx = new Wechat(db), growth = new Growth(), notify = new Notify(wx), teams = new Teams(db, growth, notify), records = new Records(growth, teams, wx);
 async function main() {
     assert(process.env.DATABASE_URL?.includes('schema=settlement'), 'Use the isolated settlement schema');
     await db.onModuleInit();
@@ -55,6 +58,12 @@ async function main() {
     const u = await db.user.update({ where: { id: users[0].id }, data: { lastRecordDay: '2026-11-08', streak: 8, rescueUsedAt: null } });
     await db.$transaction(tx => records.rescue(tx, u, new Date('2026-11-10T04:00:00+08:00')));
     assert.equal((await db.user.findUniqueOrThrow({ where: { id: u.id } })).streak, 9);
-    console.log('Settlement: 16 assertions passed (7-day scores, 1.15 multiplier, replay safety, report cutoff/freeze, Redis rebuild, season 30%, rescue).');
+    const api = new Api(db, wx, growth, teams, records, notify, new Exports(), new Social(growth));
+    const champion = await db.$transaction(tx => api.dispatch(tx, 'POST', '/cards', {kind:'champion',id:t.id}, {}, u, end)) as any;
+    assert.equal(champion.kind,'champion'); assert(champion.payload.text.includes(wk));
+    const promoted = await db.user.update({where:{id:u.id},data:{power:100}});
+    const tier = await db.$transaction(tx => api.dispatch(tx, 'POST', '/cards', {kind:'tier'}, {}, promoted, end)) as any;
+    assert.equal(tier.payload.title,'白银小马扎'); assert(tier.payload.caption.includes('100'));
+    console.log('Settlement: 20 assertions passed (7-day scores, 1.15 multiplier, replay safety, report cutoff/freeze, Redis rebuild, season 30%, rescue).');
 }
 main().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => db.onModuleDestroy());

@@ -3,7 +3,7 @@ const { content, persona, personaV2, personaV2Content } = require('../../shared/
 const { raw } = require('../../utils/request');
 page({ data: { version: 'legacy', questions: content.questions, index: 0, answers: [], progress: 0 }, onLoad(q) { if(q.version==='persona-12-v1')this.setData({questions:personaV2Content.questions,version:personaV2Content.version}); if (q.scene) {
         const scene = decodeURIComponent(q.scene);
-        raw('/scene/' + encodeURIComponent(scene), 'GET').then(r => { if (r.kind === 'team' && r.payload.code)
+        raw('/scene/' + encodeURIComponent(scene), 'GET').then(r => { if(r.kind==='buddy'){wx.navigateTo({url:'/pages/buddies/index?scene='+encodeURIComponent(scene)});return;} if (r.kind === 'team' && r.payload.code)
             wx.navigateTo({ url: '/pages/team-join/index?code=' + r.payload.code }); }).catch(() => { });
     } }, methods: { answer(e) { const answers = this.data.answers.slice(0, this.data.index); answers.push(Number(e.currentTarget.dataset.value)); if (answers.length === this.data.questions.length) {
             const result = this.data.version==='legacy'?persona(answers):personaV2(answers);

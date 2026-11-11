@@ -412,7 +412,7 @@ model TimerDraft {
   @@map("timer_draft")
 }
 
-// Private, short-lived export snapshot. Never store the download bearer token.
+// Private short-lived snapshot. Lookup uses a token hash; idempotency retains the expiring URL.
 model DataExport {
   id String @id @default(uuid()) @db.Uuid
   userId String @map("user_id") @db.Uuid
