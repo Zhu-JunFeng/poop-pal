@@ -14,7 +14,12 @@
     "pages/team-join/index",
     "pages/settings/index",
     "pages/buddies/index",
-    "pages/history/index"
+    "pages/history/index",
+    "pages/competition/index",
+    "pages/team-public/index",
+    "pages/couple/index",
+    "pages/feedback/index",
+    "pages/ops/index"
   ],
   "window": {
     "navigationBarTitleText": "通通",

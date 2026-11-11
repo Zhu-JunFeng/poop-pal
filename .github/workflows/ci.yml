@@ -41,3 +41,8 @@ jobs:
           export REDIS_URL='redis://localhost:58379/2'
           pnpm db:deploy && pnpm db:seed
           pnpm test:settlement
+      - name: Isolated feature fixtures
+        run: |
+          for suite in management competitions hall couples notifications moderation; do
+            node scripts/isolated.mjs "$suite" || exit 1
+          done

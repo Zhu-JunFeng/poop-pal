@@ -1,0 +1,12 @@
+{
+  "run": "phase2_6acfef92",
+  "checks": [
+    "native generated names and team creation",
+    "native next-week registration and state",
+    "native public team aggregate view",
+    "native anniversary and synchronized album",
+    "native album hides mutually private data",
+    "native couple Canvas card",
+    "native confirmed disband affects only selected team (confirmation mocked)"
+  ]
+}

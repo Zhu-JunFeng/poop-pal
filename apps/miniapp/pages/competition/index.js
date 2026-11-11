@@ -1,0 +1,2 @@
+const {page,request,confirm}=require('../../utils/page');
+page({data:{event:null},async load(){this.setData({event:await request('/teams/'+this.query.id+'/competition')});},methods:{register(e){this.act(async()=>{const register=!!e.currentTarget.dataset.register;if(!await confirm(register?'报名下一竞赛周？不改变已有成绩。':'取消下周报名？截止前可以重新报名。'))return;await request('/teams/'+this.query.id+'/competition','POST',{weekKey:this.data.event.next.weekKey,register});await this.reload();});}}});

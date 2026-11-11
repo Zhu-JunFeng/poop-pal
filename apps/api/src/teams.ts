@@ -150,8 +150,12 @@ export class Teams {
             }
             let earned = 0;
             for (const [wk, sum] of sums) {
-                const c = await tx.config.findUnique({ where: { key: `competition:${wk}` } });
-                const multiplier = [1, 1.15, 1.3].includes(Number(c?.value)) ? Number(c?.value) : 1;
+                const frozen = await tx.teamWeekly.findUnique({where:{teamId_weekKey:{teamId:team.id,weekKey:wk}}});
+                if(frozen?.settled){earned+=Number(frozen.points);continue;}
+                const competition=await tx.competition.findUnique({where:{weekKey:wk}});
+                const enrollment=competition?await tx.competitionEnrollment.findUnique({where:{teamId_weekKey:{teamId:team.id,weekKey:wk}}}):null;
+                const c = competition?null:await tx.config.findUnique({ where: { key: `competition:${wk}` } });
+                const multiplier = competition?(enrollment?.status==='registered'?Number(enrollment.multiplier):1):([1, 1.15, 1.3].includes(Number(c?.value)) ? Number(c?.value) : 1);
                 const p = Math.round(sum * multiplier * 100) / 100;
                 earned += p;
                 await tx.teamWeekly.upsert({ where: { teamId_weekKey: { teamId: team.id, weekKey: wk } }, create: { teamId: team.id, weekKey: wk, points: p, multiplier }, update: { points: p, multiplier } });
@@ -185,7 +189,7 @@ export class Teams {
                 continue;
             const rank = (ranks.get(t.shardId) || 0) + 1;
             ranks.set(t.shardId, rank);
-            await tx.teamWeekly.update({ where: { teamId_weekKey: { teamId: t.id, weekKey: wk } }, data: { rank, settled: true } });
+            await tx.teamWeekly.update({ where: { teamId_weekKey: { teamId: t.id, weekKey: wk } }, data: { rank, settled: true, settledScope: t.shardId } });
             const ms = await tx.teamMember.findMany({ where: { teamId: t.id, leftAt: null } });
             if (rank === 1 && Number(row.points) > 0) {
                 await tx.hallEvent.create({ data: { teamId: t.id, kind: 'weekly', text: `「${t.name}」拿下本周冠军`, createdAt: now } });
@@ -251,7 +255,7 @@ export class Teams {
             } | undefined)?.rows || [];
             for (const r of ranked) {
                 const old = oldRows.find(o => o.id === r.id);
-                if (old && r.rank > old.rank)
+                if (old && r.rank < old.rank)
                     for (const m of await tx.teamMember.findMany({ where: { teamId: r.id, leftAt: null } })) {
                         const u = await tx.user.findUniqueOrThrow({ where: { id: m.userId } });
                         await this.notify.queue(tx, u, 'rank_up', `rank:${u.id}:${dayKeyOf(now)}`, now);
@@ -295,7 +299,7 @@ export class Teams {
         const global = await this.db.redis.zcount('online:global', +now - 300000, '+inf');
         const online = await this.db.redis.zcount(`online:${team.shardId}`, +now - 300000, '+inf');
         const teamIds = rows.map(r => r.id);
-        const events = await tx.hallEvent.findMany({ where: { teamId: { in: teamIds }, createdAt: { gte: new Date(+now - 86400000) } }, orderBy: { id: 'desc' }, take: 20 });
+        const events = await tx.hallEvent.findMany({ where: { hiddenAt:null, teamId: { in: teamIds }, createdAt: { gte: new Date(+now - 86400000) } }, orderBy: { id: 'desc' }, take: 20 });
         return { online: { global, shard: online, mode: rows.length < 10 ? 'bootstrap' : 'shard' }, rows: rows.slice(0, 10), myTeam: mine ? { ...mine, gapToNext: above ? Math.round((above.points - mine.points) * 100) / 100 : 0 } : null, total: rows.length, events, updatedAt: payload?.updatedAt || null };
     }
     async code(tx: Tx) { for (let i = 0; i < 10; i++) {

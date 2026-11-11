@@ -14,6 +14,18 @@ export class Notify {
     constructor(private wx: Wechat) { }
     list() { return { available: Object.keys(templates).length > 0, items: Object.entries(templates).map(([key, t]) => ({ key, id: t.id })), reason: Object.keys(templates).length ? '' : '尚未配置微信订阅消息模板' }; }
     async grant(tx: Prisma.TransactionClient, userId: string, template: string, now: Date) { ensure(!!templates[template] && !!copy[template], '尚未配置此通知'); await tx.notificationGrant.create({ data: { userId, template, createdAt: now } }); return { ok: true }; }
+    async history(tx: Prisma.TransactionClient, userId: string) {
+        const grants = await tx.notificationGrant.groupBy({ by: ['template'], where: { userId, usedAt: null }, _count: true });
+        const items = await tx.notification.findMany({ where: { userId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 50, select: { id: true, template: true, status: true, createdAt: true } });
+        return { remaining: Object.fromEntries(grants.map(g => [g.template, g._count])), items };
+    }
+    async revoke(tx: Prisma.TransactionClient, userId: string, template: string, now: Date) {
+        // Remove only unused local permission; an already claimed delivery cannot be recalled.
+        const grants = await tx.notificationGrant.deleteMany({ where: { userId, template, usedAt: null } });
+        const queued = await tx.notification.updateMany({ where: { userId, template, status: 'queued' }, data: { status: 'cancelled' } });
+        await tx.auditLog.create({ data: { actor: userId, action: 'notification.revoke', targetId: userId, detail: { template, grants: grants.count, cancelled: queued.count }, createdAt: now } });
+        return { ok: true, cancelled: queued.count };
+    }
     async queue(tx: Prisma.TransactionClient, u: User, template: string, key: string, now: Date) {
         if (!templates[template] || !copy[template] || u.deletedAt)
             return;
@@ -33,5 +45,5 @@ export class Notify {
         await tx.notification.create({ data: { userId: u.id, template, key, status: 'queued', payload: { text: copy[template] }, createdAt: now } });
     }
     async send(openid: string, template: string, text: string) { if (config.WX_MOCK === 'true')
-        return 'mock'; const t = templates[template]; const r = await this.wx.json(`https://api.weixin.qq.com/cgi-bin/message/subscribe/send?access_token=${await this.wx.token()}`, { touser: openid, template_id: t.id, page: template === 'weekly_report' ? 'pages/team/index' : 'pages/home/index', data: { [t.field]: { value: text } }, miniprogram_state: config.APP_ENV === 'prod' ? 'formal' : 'trial' }); return r.errcode === 0 ? 'sent' : 'failed'; }
+        return 'mock'; const t = templates[template]; if (!t) return 'failed'; const r = await this.wx.json(`https://api.weixin.qq.com/cgi-bin/message/subscribe/send?access_token=${await this.wx.token()}`, { touser: openid, template_id: t.id, page: template === 'weekly_report' ? 'pages/team/index' : 'pages/home/index', data: { [t.field]: { value: text } }, miniprogram_state: config.APP_ENV === 'prod' ? 'formal' : 'trial' }); return r.errcode === 0 ? 'sent' : 'failed'; }
 }

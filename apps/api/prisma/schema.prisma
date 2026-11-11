@@ -39,6 +39,7 @@ model User {
   rescueUsedAt         DateTime?           @map("rescue_used_at") @db.Timestamptz
   personaCode          String?             @map("persona_code")
   birthday             String?
+  lastActiveAt         DateTime?           @map("last_active_at") @db.Timestamptz
   tokenVersion         Int                 @default(0) @map("token_version")
   deletedAt            DateTime?           @map("deleted_at") @db.Timestamptz
   createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz
@@ -100,6 +101,8 @@ model Reaction {
 }
 
 model Team {
+  anniversary DateTime? @db.Date
+  enrollments CompetitionEnrollment[]
   events          HallEvent[]       @relation("HallEvent_team")
   reports         WeeklyReport[]    @relation("WeeklyReport_team")
   bosses          Boss[]            @relation("Boss_team")
@@ -250,6 +253,7 @@ model TestResult {
 }
 
 model HallEvent {
+  hiddenAt DateTime? @map("hidden_at") @db.Timestamptz
   team      Team     @relation("HallEvent_team", fields: [teamId], references: [id], onDelete: Cascade)
   id        Int      @id @default(autoincrement())
   teamId    String   @map("team_id") @db.Uuid
@@ -389,6 +393,7 @@ model Config {
 }
 
 model TeamWeekly {
+  settledScope String? @map("settled_scope")
   team       Team    @relation("TeamWeekly_team", fields: [teamId], references: [id], onDelete: Cascade)
   teamId     String  @map("team_id") @db.Uuid
   weekKey    String  @map("week_key")
@@ -436,4 +441,55 @@ model PersonaVersion {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   @@id([userId,version])
   @@map("persona_version")
+}
+
+model Competition {
+  weekKey String @id @map("week_key")
+  version String
+  multiplier Decimal @db.Decimal(4,2)
+  startsAt DateTime @map("starts_at") @db.Timestamptz
+  endsAt DateTime @map("ends_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  enrollments CompetitionEnrollment[]
+  @@map("competition")
+}
+model CompetitionEnrollment {
+  teamId String @map("team_id") @db.Uuid
+  team Team @relation(fields:[teamId],references:[id],onDelete:Cascade)
+  weekKey String @map("week_key")
+  competition Competition @relation(fields:[weekKey],references:[weekKey],onDelete:Cascade)
+  status String @default("registered")
+  multiplier Decimal @db.Decimal(4,2)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@id([teamId,weekKey])
+  @@map("competition_enrollment")
+}
+
+// Operational access is provisioned by the server CLI, never by a public API.
+model Operator {
+  userId String @id @map("user_id") @db.Uuid
+  role String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@map("operator")
+}
+
+model ModerationCase {
+  id String @id @default(uuid()) @db.Uuid
+  reporterId String? @map("reporter_id") @db.Uuid
+  subjectId String? @map("subject_id") @db.Uuid
+  targetType String @map("target_type")
+  targetId String @map("target_id")
+  reason String
+  evidence String
+  status String @default("pending")
+  decision String?
+  resolution String?
+  appeal String?
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  @@index([status, createdAt])
+  @@index([reporterId])
+  @@index([subjectId])
+  @@map("moderation_case")
 }

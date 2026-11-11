@@ -1,3 +1,8 @@
+import {Moderation} from '../src/moderation';
+import { Couples } from '../src/couples';
+import { Hall } from '../src/hall';
+import { Competitions } from '../src/competitions';
+import { TeamOperations } from '../src/team-operations';
 import { Api } from '../src/api';
 import { Exports } from '../src/exports';
 import { Social } from '../src/social';
@@ -58,12 +63,16 @@ async function main() {
     const u = await db.user.update({ where: { id: users[0].id }, data: { lastRecordDay: '2026-11-08', streak: 8, rescueUsedAt: null } });
     await db.$transaction(tx => records.rescue(tx, u, new Date('2026-11-10T04:00:00+08:00')));
     assert.equal((await db.user.findUniqueOrThrow({ where: { id: u.id } })).streak, 9);
-    const api = new Api(db, wx, growth, teams, records, notify, new Exports(), new Social(growth));
+    const api = new Api(db, wx, growth, teams, records, notify, new Exports(), new Social(growth), new TeamOperations(teams), new Competitions(teams), new Hall(teams), new Couples(teams,records), new Moderation(teams));
     const champion = await db.$transaction(tx => api.dispatch(tx, 'POST', '/cards', {kind:'champion',id:t.id}, {}, u, end)) as any;
     assert.equal(champion.kind,'champion'); assert(champion.payload.text.includes(wk));
     const promoted = await db.user.update({where:{id:u.id},data:{power:100}});
     const tier = await db.$transaction(tx => api.dispatch(tx, 'POST', '/cards', {kind:'tier'}, {}, promoted, end)) as any;
     assert.equal(tier.payload.title,'白银小马扎'); assert(tier.payload.caption.includes('100'));
-    console.log('Settlement: 20 assertions passed (7-day scores, 1.15 multiplier, replay safety, report cutoff/freeze, Redis rebuild, season 30%, rescue).');
+    await db.$transaction(tx=>new TeamOperations(teams).disband(tx,t.id,promoted,{confirm:true},new Date('2027-01-04T05:00:00+08:00')));
+    assert.equal(await db.teamMember.count({where:{teamId:t.id,leftAt:null}}),0);
+    assert.equal(Number((await db.teamWeekly.findUniqueOrThrow({where:{teamId_weekKey:{teamId:t.id,weekKey:wk}}})).points),Number(weekly.points));
+    assert.equal(await db.auditLog.count({where:{action:'team.disband',targetId:t.id}}),1);
+    console.log('Settlement: 23 assertions passed (7-day scores, 1.15 multiplier, replay safety, report cutoff/freeze, Redis rebuild, season 30%, rescue).');
 }
 main().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => db.onModuleDestroy());

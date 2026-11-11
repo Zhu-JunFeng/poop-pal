@@ -37,6 +37,7 @@ async function draw(canvas, card) {
     else if (p.shape) {
         drawShape(ctx, p.shape);
     }
+    else if(card.kind==='couple'){paintCharacter(ctx,'heart',180,230,210);paintCharacter(ctx,'buddy',380,230,210);}
     else {
         drawBean(ctx, 300, 330, card.kind==='buddy'?'heart':['achievement','tier','champion'].includes(card.kind)?'cheer':'smug');
     }

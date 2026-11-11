@@ -1,0 +1,1 @@
+.memory-shape{width:56px;height:56px;flex-shrink:0}.memory-entry{display:flex;align-items:center;gap:16rpx;margin:16rpx 0}

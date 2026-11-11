@@ -1,0 +1,9 @@
+{
+  "run": "ops_f8d520c6",
+  "checks": [
+    "reporter sees accepted case",
+    "operator confirms and resolves with audit",
+    "subject submits appeal and sees pending review",
+    "operator sees appeal with evidence"
+  ]
+}

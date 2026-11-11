@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {Db} from '../src/db';import {Wechat} from '../src/wechat';import {Growth} from '../src/growth';import {Notify} from '../src/notify';import {Teams} from '../src/teams';import {Competitions,competitionMultiplier} from '../src/competitions';import {TeamOperations} from '../src/team-operations';
+const db=new Db(), wx=new Wechat(db), growth=new Growth(), teams=new Teams(db,growth,new Notify(wx)), events=new Competitions(teams);
+async function main(){
+ assert(process.env.DATABASE_URL?.includes('schema=competition_'),'Use isolated competition schema');await db.onModuleInit();const run=randomUUID().slice(0,8),now=new Date('2026-11-10T12:00:00+08:00'),week='2026-11-16';
+ await db.config.upsert({where:{key:'seasonAnchor'},create:{key:'seasonAnchor',value:'2026-11-09'},update:{value:'2026-11-09'}});
+ const users=await Promise.all([0,1,2,3].map(i=>db.user.create({data:{openid:'event:'+run+i,inviteCode:run+i,lastActiveAt:now}})));
+ const makeTeam=(i:number)=>db.team.create({data:{ownerId:users[i].id,name:'赛事验证队'+i,type:'pal',code:run+i,codeExpireAt:new Date(+now+86400000),crestSeed:i,createdAt:now}});
+ const [a,b]=await Promise.all([makeTeam(0),makeTeam(2)]);
+ await db.teamMember.create({data:{teamId:a.id,userId:users[0].id,role:'owner',type:'pal',joinedAt:now}});
+ await assert.rejects(db.$transaction(tx=>events.register(tx,a.id,users[0],{weekKey:week,register:true},now)));
+ for(const [teamId,index] of [[a.id,1],[b.id,2],[b.id,3]] as const)await db.teamMember.create({data:{teamId,userId:users[index].id,type:'pal',role:index===2?'owner':'member',joinedAt:now}});
+ await assert.rejects(db.$transaction(tx=>events.register(tx,a.id,users[1],{weekKey:week,register:true},now)));
+ await db.$transaction(tx=>events.register(tx,a.id,users[0],{weekKey:week,register:true},now));
+ await db.$transaction(tx=>events.register(tx,a.id,users[0],{weekKey:week,register:false},now));
+ assert.equal((await db.competitionEnrollment.findUniqueOrThrow({where:{teamId_weekKey:{teamId:a.id,weekKey:week}}})).status,'cancelled');
+ await db.$transaction(tx=>events.register(tx,a.id,users[0],{weekKey:week,register:true},now));
+ assert.equal(await db.competitionEnrollment.count({where:{teamId:a.id,weekKey:week}}),1);
+ await assert.rejects(db.$transaction(tx=>events.register(tx,a.id,users[0],{weekKey:week,register:true},new Date('2026-11-16T04:00:00+08:00'))));
+ await db.competition.update({where:{weekKey:week},data:{multiplier:1.3}});
+ for(const user of users)await db.record.create({data:{userId:user.id,dayKey:week,ts:new Date(week+'T08:00:00+08:00'),shape:1,counted:true,review:'隔离测试',reviewId:1}});
+ const end=new Date('2026-11-23T05:00:00+08:00');
+ for(let d=16;d<=22;d++)await db.$transaction(tx=>teams.settle(tx,'2026-11-'+d,end));
+ const aw=await db.teamWeekly.findUniqueOrThrow({where:{teamId_weekKey:{teamId:a.id,weekKey:week}}}),bw=await db.teamWeekly.findUniqueOrThrow({where:{teamId_weekKey:{teamId:b.id,weekKey:week}}});
+ assert.equal(Number(aw.multiplier),1.15);assert.equal(Number(bw.multiplier),1);assert.equal(Number(aw.points),Math.round(Number(bw.points)*1.15*100)/100);
+ await db.$transaction(tx=>teams.weekly(tx,week,end));const frozen=await db.teamWeekly.findUniqueOrThrow({where:{teamId_weekKey:{teamId:a.id,weekKey:week}}});
+ assert.equal(frozen.rank,1);assert(frozen.settledScope);
+ await db.competitionEnrollment.update({where:{teamId_weekKey:{teamId:a.id,weekKey:week}},data:{multiplier:1.3}});
+ await db.$transaction(tx=>teams.settle(tx,'2026-11-22',end));assert.equal(Number((await db.teamWeekly.findUniqueOrThrow({where:{teamId_weekKey:{teamId:a.id,weekKey:week}}})).points),Number(frozen.points));
+ const result=await db.$transaction(tx=>events.overview(tx,a.id,users[0],end));assert.equal(result.previous?.state,'settled');assert.equal(result.previous?.result?.rank,1);
+ const next=result.next!.weekKey;await db.$transaction(tx=>events.register(tx,a.id,users[0],{weekKey:next,register:true},end));
+ await db.$transaction(tx=>new TeamOperations(teams).disband(tx,a.id,users[0],{confirm:true},end));assert.equal((await db.competitionEnrollment.findUniqueOrThrow({where:{teamId_weekKey:{teamId:a.id,weekKey:next}}})).status,'cancelled');
+ assert.equal(competitionMultiplier('2026-12-28','2026-11-09'),1.3);assert.equal(competitionMultiplier('2027-01-04','2026-11-09'),1.15);
+ console.log(JSON.stringify({run,passed:16,scenarios:['minimum members','captain permission','cancel/re-register unique','Monday 04 deadline','multiplier snapshot','unregistered 1.0','settled scores immutable','settled rank/scope','disband cancels future registration','eight-week final multiplier']},null,2));
+}
+main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>db.onModuleDestroy());

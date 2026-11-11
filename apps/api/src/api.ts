@@ -4,6 +4,11 @@ import { Prisma, User } from '@prisma/client';
 import { randomUUID, createHash } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
+import { Moderation } from './moderation';
+import { Couples } from './couples';
+import { Hall } from './hall';
+import { Competitions } from './competitions';
+import { TeamOperations } from './team-operations';
 import { Social } from './social';
 import { Exports } from './exports';
 import { Notify } from './notify';
@@ -21,7 +26,7 @@ const safeUser = (u: User) => ({ id: u.id, nickname: u.nickname, inviteCode: u.i
 const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
 @Controller()
 export class Api {
-    constructor(private db: Db, private wx: Wechat, private growth: Growth, private teams: Teams, private records: Records, private notify: Notify, private exports: Exports, private social: Social) { }
+    constructor(private db: Db, private wx: Wechat, private growth: Growth, private teams: Teams, private records: Records, private notify: Notify, private exports: Exports, private social: Social, private teamOperations: TeamOperations, private competitions: Competitions, private hall: Hall, private couples: Couples, private moderation: Moderation) { }
     tokens(u: User) { const data = { sub: u.id, v: u.tokenVersion }; return { token: jwt.sign({ ...data, kind: 'access' }, config.JWT_SECRET, { expiresIn: '7d' }), refreshToken: jwt.sign({ ...data, kind: 'refresh' }, config.JWT_SECRET, { expiresIn: '30d' }) }; }
     async auth(token: string, kind = 'access') { let claims; try {
         claims = jwt.verify(token, config.JWT_SECRET) as {
@@ -78,7 +83,7 @@ export class Api {
                 const openid = await this.wx.login(b.code);
                 data = await this.db.$transaction(async (tx) => { await tx.$executeRaw `SELECT pg_advisory_xact_lock(734822)`; let user = await tx.user.findUnique({ where: { openid } }); const isNew = !user; if (user?.deletedAt)
                     throw new BizError(401, 2001, '账号已注销'); if (!user)
-                    user = await tx.user.create({ data: { openid, inviteCode: await this.teams.code(tx) } }); return { ...this.tokens(user), isNew, user: safeUser(user) }; }, { timeout: 15000 });
+                    user = await tx.user.create({ data: { openid, lastActiveAt: now, inviteCode: await this.teams.code(tx) } }); await tx.user.update({where:{id:user.id},data:{lastActiveAt:now}}); return { ...this.tokens(user), isNew, user: safeUser(user) }; }, { timeout: 15000 });
             }
             else if (path === '/auth/refresh' && method === 'POST') {
                 const b = z.object({ refreshToken: z.string() }).strict().parse(req.body);
@@ -111,6 +116,7 @@ export class Api {
                     const current = await tx.user.findUniqueOrThrow({ where: { id: user.id } });
                     if (current.deletedAt || current.tokenVersion !== user.tokenVersion)
                         throw new BizError(401, 2001, '登录已过期');
+                    if (!current.lastActiveAt || +now-+current.lastActiveAt>=60000) await tx.user.update({where:{id:current.id},data:{lastActiveAt:now}});
                     if (mutable) {
                         const cached = await tx.idempotency.findUnique({ where: { key: fullKey } });
                         if (cached && cached.expiresAt > now) {
@@ -205,6 +211,7 @@ export class Api {
                     await this.teams.score(tx, t.id, day);
                 }
                 await tx.buddy.updateMany({ where: { OR: [{ aUser: u.id }, { bUser: u.id }] }, data: { status: 'unbound' } });
+                await this.moderation.erase(tx,u.id);
                 await tx.notificationGrant.deleteMany({ where: { userId: u.id } });
                 await tx.notification.deleteMany({ where: { userId: u.id } });
                 await tx.user.update({ where: { id: u.id }, data: { nickname: '已注销蹲友', birthday: null, settings: { visibility: 'self' }, deletedAt: now, tokenVersion: { increment: 1 } } });
@@ -291,6 +298,7 @@ export class Api {
                 return { items: await Promise.all(rows.map(r => this.records.redact(tx, u.id, r))) };
             }
         }
+        if (path === '/teams/names' && method === 'GET') return this.teamOperations.names();
         if (path === '/teams/mine' && method === 'GET') {
             const all = await this.teams.active(tx, u.id);
             return { pal: all.find(t => t.type === 'pal') || null, couple: all.find(t => t.type === 'couple') || null };
@@ -329,7 +337,7 @@ export class Api {
             const id = uuid.parse(m[1]), action = m[2] || '';
             const t = await this.teams.access(tx, id, u.id);
             if (!action && method === 'GET')
-                return { ...await this.teams.detail(tx, id, u.id, now), champion: await tx.teamWeekly.findFirst({ where: { teamId: id, settled: true, rank: 1, points: { gt: 0 } }, orderBy: { weekKey: 'desc' }, select: { weekKey: true } }) };
+                return { ...await this.teams.detail(tx, id, u.id, now), leadership: await this.teamOperations.leadership(tx,id,u.id,now), champion: await tx.teamWeekly.findFirst({ where: { teamId: id, settled: true, rank: 1, points: { gt: 0 } }, orderBy: { weekKey: 'desc' }, select: { weekKey: true } }) };
             if (action === 'daily' && method === 'GET') {
                 const d = q.day ? z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(q.day) : day;
                 const r = await this.teams.score(tx, id, d);
@@ -345,6 +353,12 @@ export class Api {
                 }
                 return this.growth.report(tx, id, now);
             }
+            if (action === 'anniversary' && method === 'PATCH') return this.couples.anniversary(tx,id,u,b,now);
+            if (action === 'album' && method === 'GET') return this.couples.album(tx,id,u,q,now);
+            if (action === 'competition' && method === 'GET') return this.competitions.overview(tx,id,u,now);
+            if (action === 'competition' && method === 'POST') return this.competitions.register(tx,id,u,b,now);
+            if (action === 'claim-leadership' && method === 'POST') return this.teamOperations.claim(tx,id,u,b,now);
+            if (action === 'disband' && method === 'POST') return this.teamOperations.disband(tx, id, u, b, now);
             if (action === 'leave' && method === 'POST') {
                 const count = await tx.teamMember.count({ where: { teamId: id, leftAt: null } });
                 ensure(t.ownerId !== u.id || count === 1, '先把队长交给一位队友');
@@ -417,20 +431,23 @@ export class Api {
             await this.teams.snapshot(tx, now);
             return this.teams.hall(tx, u.id, now);
         }
-        if (path === '/hall/leaderboard' && method === 'GET') {
-            const h = await this.teams.hall(tx, u.id, now);
-            return { rows: h.rows, myRank: h.myTeam?.rank || null, total: h.total };
-        }
+        if (path === '/hall/leaderboard' && method === 'GET') return this.hall.leaderboard(tx,u.id,q,now);
+        if (path === '/hall/neighbors' && method === 'GET') return this.hall.neighbors(tx,u.id,now);
+        m=match(/^\/hall\/teams\/([^/]+)$/);
+        if(m&&method==='GET')return this.hall.publicTeam(tx,u.id,uuid.parse(m[1]),now);
         if (path === '/hall/events' && method === 'GET') {
             const after = z.coerce.number().int().min(0).parse(q.after || 0);
             const h = await this.teams.hall(tx, u.id, now);
             return { items: h.events.filter(e => e.id > after) };
         }
-        if (path === '/hall/report' && method === 'POST') {
-            const data = z.object({ targetType: z.enum(['team_name', 'event']), targetId: z.string().max(50) }).strict().parse(b);
-            await tx.auditLog.create({ data: { actor: u.id, action: 'report', targetId: data.targetId, detail: { targetType: data.targetType }, createdAt: now } });
-            return { ok: true };
-        }
+        if (path === '/hall/report' && method === 'POST') return this.moderation.report(tx,u,b,now);
+        if (path === '/me/reports' && method === 'GET') return this.moderation.mine(tx,u.id);
+        if (path === '/ops/cases' && method === 'GET') return this.moderation.list(tx,u,q);
+        if (path === '/ops/me' && method === 'GET') {const role=await tx.operator.findUnique({where:{userId:u.id}});return {role:role?.role||null};}
+        m=path.match(/^\/me\/reports\/([^/]+)\/appeal$/);
+        if(m&&method==='POST')return this.moderation.appeal(tx,u,uuid.parse(m[1]),b,now);
+        m=path.match(/^\/ops\/cases\/([^/]+)\/resolve$/);
+        if(m&&method==='POST')return this.moderation.resolve(tx,u,uuid.parse(m[1]),b,now);
         if (path === '/achievements' && method === 'GET')
             return { items: await this.growth.list(tx, u.id) };
         if (path === '/achievements/mine' && method === 'GET')
@@ -460,7 +477,8 @@ export class Api {
         if (path === '/persona/result' && method === 'GET')
             return (await tx.testResult.findUnique({ where: { userId: u.id } }))?.result || null;
         if (path === '/cards' && method === 'POST') {
-            const data = z.object({ kind: z.enum(['record', 'team', 'report', 'persona', 'buddy', 'fortune', 'achievement', 'tier', 'champion']), id: z.string().optional(), version: z.literal('persona-12-v1').optional() }).strict().parse(b);
+            const data = z.object({ kind: z.enum(['record', 'team', 'report', 'persona', 'buddy', 'fortune', 'achievement', 'tier', 'champion', 'couple']), id: z.string().optional(), version: z.literal('persona-12-v1').optional(), month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).strict().parse(b);
+            if (data.kind === 'couple') {const album=await this.couples.album(tx,uuid.parse(data.id),u,data.month?{month:data.month}:{},now);ensure(album.available,album.reason||'纪念册暂不可用');const scene=randomUUID().replace(/-/g,'');await tx.share.create({data:{scene,userId:u.id,kind:'test',payload:{}}});return {kind:'couple',payload:{title:'刚好，我们同频',text:`${album.month} 留下 ${album.days.length} 天共同日常，其中 ${album.syncCount} 天同频。`,caption:'只是一份日常纪念，不额外增加竞技分'},scene,code:await this.wx.acode(scene)};}
             if (data.kind === 'buddy') {
                 const invitation = await this.social.invite(tx, u, {}, now);
                 return { kind: 'buddy', payload: { title: '一起当搭子吧', text: `${u.nickname} 给你留了一个位置。接受后才建立关系。`, caption: `有效至 ${new Date(Date.parse(invitation.expiresAt)+8*3600000).toISOString().slice(0,16).replace('T',' ')}（北京时间）` }, scene: invitation.scene, code: await this.wx.acode(invitation.scene) };
@@ -522,6 +540,11 @@ export class Api {
                 throw notFound();
             await tx.shareEvent.create({ data });
             return { ok: true };
+        }
+        if (path === '/notify/history' && method === 'GET') return this.notify.history(tx, u.id);
+        if (path === '/notify/revoke' && method === 'POST') {
+            const template = z.enum(['daily_remind', 'weekly_report', 'rank_up', 'last_one']).parse(b.template);
+            return this.notify.revoke(tx, u.id, template, now);
         }
         if (path === '/notify/templates' && method === 'GET')
             return this.notify.list();

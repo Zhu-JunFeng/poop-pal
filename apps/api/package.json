@@ -9,7 +9,15 @@
     "test:integration": "tsx test/integration.ts",
     "seed": "tsx prisma/seed.ts",
     "test:settlement": "tsx test/settlement.ts",
-    "test:extras": "tsx test/extras.ts"
+    "test:extras": "tsx test/extras.ts",
+    "test:teams": "tsx test/team-operations.ts",
+    "test:management": "tsx test/management.ts",
+    "test:competitions": "tsx test/competitions.ts",
+    "test:hall": "tsx test/hall.ts",
+    "test:couples": "tsx test/couples.ts",
+    "test:notifications": "tsx test/notifications.ts",
+    "test:moderation": "tsx test/moderation.ts",
+    "operator": "tsx --env-file=../../.env scripts/operator.ts"
   },
   "dependencies": {
     "@tongtong/shared": "workspace:*",
