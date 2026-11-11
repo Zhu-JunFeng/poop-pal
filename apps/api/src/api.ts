@@ -4,6 +4,7 @@ import { Prisma, User } from '@prisma/client';
 import { randomUUID, createHash } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
+import { Exports } from './exports';
 import { Notify } from './notify';
 import { Db } from './db';
 import { Wechat } from './wechat';
@@ -13,13 +14,13 @@ import { Records } from './records';
 import { config } from './config';
 import { BizError, ensure, notFound } from './errors';
 import { settingsDto, teamDto, codeDto, uuid } from './validation';
-import { content, dayKeyOf, addDays, visibleStreak, rescueAvailable, tierOf, persona, weekKeyOf } from './domain';
+import { content, dayKeyOf, addDays, visibleStreak, rescueAvailable, tierOf, persona, personaV2, personaV2Content, weekKeyOf } from './domain';
 type Tx = Prisma.TransactionClient;
 const safeUser = (u: User) => ({ id: u.id, nickname: u.nickname, inviteCode: u.inviteCode, personaCode: u.personaCode, birthday: u.birthday });
 const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
 @Controller()
 export class Api {
-    constructor(private db: Db, private wx: Wechat, private growth: Growth, private teams: Teams, private records: Records, private notify: Notify) { }
+    constructor(private db: Db, private wx: Wechat, private growth: Growth, private teams: Teams, private records: Records, private notify: Notify, private exports: Exports) { }
     tokens(u: User) { const data = { sub: u.id, v: u.tokenVersion }; return { token: jwt.sign({ ...data, kind: 'access' }, config.JWT_SECRET, { expiresIn: '7d' }), refreshToken: jwt.sign({ ...data, kind: 'refresh' }, config.JWT_SECRET, { expiresIn: '30d' }) }; }
     async auth(token: string, kind = 'access') { let claims; try {
         claims = jwt.verify(token, config.JWT_SECRET) as {
@@ -50,7 +51,7 @@ export class Api {
             }
             if (!req.path.startsWith('/api/v1/'))
                 throw notFound();
-            const publicRoute = (method === 'POST' && ['/auth/login', '/auth/refresh'].includes(path)) || (method === 'GET' && path.startsWith('/scene/'));
+            const publicRoute = (method === 'POST' && ['/auth/login', '/auth/refresh'].includes(path)) || (method === 'GET' && (path.startsWith('/scene/') || path.startsWith('/exports/')));
             const u = publicRoute ? null : await this.auth((req.headers.authorization || '').replace(/^Bearer /, ''));
             const now = await this.db.now();
             const bucket = `limit:${u?.id || req.ip}:${method === 'GET' ? 'r' : 'w'}:${Math.floor(Date.now() / 60000)}`;
@@ -59,6 +60,17 @@ export class Api {
                 await this.db.redis.expire(bucket, 65);
             if (hits > (method === 'GET' ? 60 : 20))
                 throw new BizError(429, 3003, '稍后再试');
+            if (method === 'GET' && path.startsWith('/exports/')) {
+                const file = await this.db.$transaction(async tx => {
+                    // Serialize revocation with account/history deletion.
+                    await tx.$executeRaw `SELECT pg_advisory_xact_lock(734822)`;
+                    return this.exports.download(tx, path.slice(9), req.query.token, now);
+                });
+                res.setHeader('Cache-Control', 'private, no-store');
+                res.setHeader('X-Content-Type-Options', 'nosniff');
+                res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
+                return res.type(file.format === 'csv' ? 'text/csv; charset=utf-8' : 'application/json; charset=utf-8').send(file.body);
+            }
             let data: unknown;
             if (path === '/auth/login' && method === 'POST') {
                 const b = z.object({ code: z.string().min(1).max(200) }).strict().parse(req.body);
@@ -135,6 +147,25 @@ export class Api {
         }
     }
     async dispatch(tx: Tx, method: string, path: string, b: Record<string, unknown>, q: Request['query'], u: User, now: Date): Promise<unknown> {
+        if (path === '/me/exports' && method === 'POST') return this.exports.create(tx, u.id, b, now);
+        if (path === '/me/timer') {
+            if (method === 'GET') return { draft: await tx.timerDraft.findUnique({ where: { userId: u.id } }), serverNow: now };
+            if (method === 'POST') {
+                z.object({}).strict().parse(b);
+                const draft = await tx.timerDraft.upsert({ where: { userId: u.id }, create: { userId: u.id, startedAt: now }, update: {} });
+                return { draft, serverNow: now };
+            }
+            if (method === 'PATCH' || method === 'DELETE') {
+                const { id } = z.object({ id: uuid }).strict().parse(b);
+                const draft = await tx.timerDraft.findUnique({ where: { userId: u.id } });
+                ensure(!!draft && draft.id === id, '计时草稿已变化，请刷新');
+                if (method === 'DELETE') {
+                    await tx.timerDraft.delete({ where: { userId: u.id } });
+                    return { draft: null, serverNow: now };
+                }
+                return { draft: draft!.endedAt ? draft : await tx.timerDraft.update({ where: { userId: u.id }, data: { endedAt: now, durationS: Math.max(0, Math.min(1800, Math.floor((+now - +draft!.startedAt) / 1000))) } }), serverNow: now };
+            }
+        }
         const day = dayKeyOf(now);
         const match = (regex: RegExp) => path.match(regex);
         if (path === '/me' && method === 'GET') {
@@ -190,12 +221,18 @@ export class Api {
             return { items, nextCursor: more ? items[items.length - 1].id : null, count: await tx.record.count({ where }), counted: await tx.record.count({ where: { ...where, counted: true } }) };
         }
         let m = match(/^\/records\/([^/]+)\/reactions$/);
+        if (m && method === 'GET') {
+            const record = await tx.record.findUnique({ where: { id: uuid.parse(m[1]) } });
+            if (!record || !await this.records.canView(tx, u.id, record.userId)) throw notFound();
+            return { items: await tx.reaction.findMany({ where: { recordId: record.id, ...(record.userId === u.id ? {} : { fromUser: u.id }) }, select: { id: true, sticker: true, text: true, createdAt: true, sender: { select: { nickname: true } } }, orderBy: { createdAt: 'desc' }, take: 50 }) };
+        }
         if (m && method === 'POST') {
             const r = await tx.record.findUnique({ where: { id: uuid.parse(m[1]) } });
             if (!r || r.userId === u.id || !await this.records.canView(tx, u.id, r.userId))
                 throw notFound();
-            const data = z.object({ sticker: z.number().int().min(1).max(8) }).strict().parse(b);
-            await tx.reaction.create({ data: { recordId: r.id, fromUser: u.id, toUser: r.userId, sticker: data.sticker, createdAt: now } });
+            const data = z.union([z.object({ sticker: z.number().int().min(1).max(8) }).strict(), z.object({ text: z.string().trim().min(1).max(40) }).strict()]).parse(b);
+            if ('text' in data) await this.wx.check(data.text, u.openid);
+            await tx.reaction.create({ data: { recordId: r.id, fromUser: u.id, toUser: r.userId, ...data, createdAt: now } });
             await this.growth.evaluate(tx, u, now);
             await this.growth.evaluate(tx, await tx.user.findUniqueOrThrow({ where: { id: r.userId } }), now);
             return { ok: true };
@@ -406,10 +443,17 @@ export class Api {
             await tx.user.update({ where: { id: u.id }, data: { personaCode: result.typeCode } });
             return result;
         }
+        if (path === '/persona/v2/submit' && method === 'POST') {
+            const { version, answers } = z.object({ version: z.literal('persona-12-v1'), answers: z.array(z.union([z.literal(0),z.literal(1)])).length(12) }).strict().parse(b);
+            const result = personaV2(answers);
+            await tx.personaVersion.upsert({ where: { userId_version: { userId: u.id, version } }, create: { userId: u.id, version, answers, result, createdAt: now }, update: { answers, result, createdAt: now } });
+            return result;
+        }
+        if (path === '/persona/v2/result' && method === 'GET') return (await tx.personaVersion.findUnique({ where: { userId_version: { userId: u.id, version: personaV2Content.version } } }))?.result || null;
         if (path === '/persona/result' && method === 'GET')
             return (await tx.testResult.findUnique({ where: { userId: u.id } }))?.result || null;
         if (path === '/cards' && method === 'POST') {
-            const data = z.object({ kind: z.enum(['record', 'team', 'report', 'persona']), id: z.string().optional() }).strict().parse(b);
+            const data = z.object({ kind: z.enum(['record', 'team', 'report', 'persona']), id: z.string().optional(), version: z.literal('persona-12-v1').optional() }).strict().parse(b);
             let payload: unknown;
             let publicPayload: unknown = {};
             if (data.kind === 'record') {
@@ -431,7 +475,7 @@ export class Api {
                 }
             }
             else {
-                const r = await tx.testResult.findUnique({ where: { userId: u.id } });
+                const r = data.version ? await tx.personaVersion.findUnique({ where: { userId_version: { userId: u.id, version: data.version } } }) : await tx.testResult.findUnique({ where: { userId: u.id } });
                 if (!r)
                     throw notFound();
                 payload = { title: (r.result as {

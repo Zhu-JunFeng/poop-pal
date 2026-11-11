@@ -1,3 +1,4 @@
+import { personaV2, personaV2Content } from '../src/domain';
 import { dayKeyOf, weekKeyOf, teamIndex, tierOf, reportWindow, rescueAvailable, countedRecord, factors, withinRecordWindow, persona, crest, content } from '../src/domain';
 describe('business rules', () => {
     test('04:00 and Monday boundaries', () => { expect(dayKeyOf('2026-11-10T03:59:00+08:00')).toBe('2026-11-09'); expect(dayKeyOf('2026-11-10T04:00:00+08:00')).toBe('2026-11-10'); expect(weekKeyOf(dayKeyOf('2026-11-09T03:00:00+08:00'))).toBe('2026-11-02'); });
@@ -10,4 +11,11 @@ describe('business rules', () => {
     test('future and backfill windows', () => { const now = new Date('2026-11-10T09:00:00+08:00'); expect(withinRecordWindow(new Date(+now + 1), now, false)).toBe(false); expect(withinRecordWindow(new Date('2026-11-08T12:00:00+08:00'), now, true)).toBe(true); expect(withinRecordWindow(new Date('2026-11-07T12:00:00+08:00'), now, true)).toBe(false); });
     test('deterministic persona and crest', () => { expect(persona([0, 0, 0, 0, 0, 0, 0, 0])).toEqual(persona([0, 0, 0, 0, 0, 0, 0, 0])); expect(() => persona([4, 0, 0, 0, 0, 0, 0, 0])).toThrow(); expect(crest(50)).toEqual(crest(50)); expect(crest(50)).not.toEqual(crest(51)); });
     test('versioned content complete and no duplicate reviews', () => { expect(content.reviews).toHaveLength(300); expect(new Set(content.reviews.map(r => r.text)).size).toBe(300); expect(content.reviews.every(r => r.text.length <= 40)).toBe(true); expect(content.achievements).toHaveLength(50); expect(content.fortunes).toHaveLength(12); });
+});
+
+test('versioned twelve-question quiz covers all 16 types without altering legacy scoring', () => {
+    const before=persona([0,0,0,0,0,0,0,0]);const types=new Set<string>();
+    for(let n=0;n<4096;n++) {const answers=Array.from({length:12},(_,i)=>(n>>i)&1);const result=personaV2(answers);types.add(result.typeCode);expect(result.version).toBe('persona-12-v1');expect(result.bars.every(b=>b.value>=0&&b.value<=100)).toBe(true);}
+    expect(types.size).toBe(16);expect(personaV2Content.types).toHaveLength(16);expect(persona([0,0,0,0,0,0,0,0])).toEqual(before);
+    expect(()=>personaV2(Array(8).fill(0))).toThrow();expect(()=>personaV2(Array(12).fill(2))).toThrow();
 });

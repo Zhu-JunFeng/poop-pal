@@ -14,3 +14,13 @@ function tierOf(kind,value){const a=kind==='personal'?PERSONAL:TEAM;const n=kind
 function persona(answers){if(!Array.isArray(answers)||answers.length!==8||answers.some((a,i)=>!Number.isInteger(a)||a<0||a>=content.questions[i].options.length))throw Error('请选择全部题目');const scores=Array(8).fill(0);answers.forEach((a,i)=>scores[content.questions[i].weights[a]]+=i===0?2:1);const win=scores.indexOf(Math.max(...scores));return {...content.personas[win],bars:['早起','规律','随性','社交','专注'].map((name,i)=>({name,value:Math.min(100,20+scores[[0,4,5,6,3][i]]*20)})),traits:['日常由自己定义','记录只是小小仪式','有人陪着也不错']};}
 function crest(seed){let x=(seed+1)*2654435761>>>0;const cells=[];for(let y=0;y<12;y++)for(let col=0;col<6;col++){x^=x<<13;x^=x>>>17;x^=x<<5;if((x>>>0)%3===0){cells.push([col,y],[11-col,y]);}}return {cells,seed};}
 module.exports={content,SHAPES,RARITY,dayKeyOf,addDays,weekKeyOf,dayStart,reportWindow,rescueAvailable,visibleStreak,teamIndex,tierOf,persona,crest};
+
+const personaV2Content = require('./persona-v2');
+function personaV2(answers) {
+ if(!Array.isArray(answers)||answers.length!==12||answers.some(a=>a!==0&&a!==1))throw Error('请完成12道题');
+ const sums=[0,0,0,0];answers.forEach((a,i)=>sums[personaV2Content.questions[i].axis]+=a);
+ const bits=sums.map(n=>n>=2?1:0);const index=bits.reduce((n,b)=>n*2+b,0);const type=personaV2Content.types[index];
+ return {version:personaV2Content.version,typeCode:bits.map((b,i)=>personaV2Content.axes[i].letters[b]).join(''),typeName:type.typeName,tagline:type.tagline,bestBuddy:personaV2Content.types[type.buddyIndex].typeName,matching:type.matching,bars:sums.map((n,i)=>({name:personaV2Content.axes[i].name,value:Math.round((3-n)/3*100)})),traits:['只是一点日常娱乐','相处方式可以慢慢磨合','今天的答案不定义永远的你']};
+}
+module.exports.personaV2=personaV2;
+module.exports.personaV2Content=personaV2Content;

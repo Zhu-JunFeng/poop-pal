@@ -27,6 +27,7 @@ test.each(['team', 'buddies'])('%s reaction sends the chosen sticker and retains
     let opts: any, failure = true; const calls: any[] = []; const showToast = jest.fn();
     harness(`pages/${route}/index.js`, {
         '../../shared/index': {},
+        '../../utils/replies': {replyPresets:[],replyMethods:{}},
         '../../utils/page': { page: (o: unknown) => opts = o, request: async (...args: any[]) => {calls.push(args);if(failure)throw Error('offline');} }
     }, {showToast});
     const p = { ...opts.methods, data: {...opts.data}, setData(patch: object) {Object.assign(this.data,patch);}, act: async(fn:()=>Promise<void>)=>{try{await fn();}catch{}} };
@@ -90,4 +91,13 @@ test('card save denial previews the generated image offline without reporting a 
     const p={...opts.methods,data:{file:'wxfile://poster.png',offline:true,card:{scene:'test'}},act:async(fn:()=>Promise<void>,allowOffline:boolean)=>{expect(allowOffline).toBe(true);return fn();}};
     await p.save();expect(previewImage).toHaveBeenCalledWith({urls:['wxfile://poster.png']});
     expect(showToast).toHaveBeenCalledWith({title:'长按图片保存',icon:'none'});expect(request).not.toHaveBeenCalled();
+});
+
+test('short reply retries the same key, retains rejected text and only confirms success', async () => {
+    let failure=true;const calls:any[]=[];const toast=jest.fn();
+    const h=harness('utils/replies.js',{'./request':{key:()=> 'stable-key',request:async(...args:any[])=>{calls.push(args);if(failure)throw Error('审核失败');}}},{showToast:toast});
+    const methods=(h.context.module.exports as any).replyMethods;
+    const p={...methods,data:{reactionRecord:'record-1',replyText:'写给搭子'},setData(patch:object){Object.assign(this.data,patch);},act:async(fn:()=>Promise<void>)=>{try{await fn();}catch{}}};
+    await p.sendText();expect(p.data.replyText).toBe('写给搭子');expect(p.data.reactionRecord).toBe('record-1');expect(toast).not.toHaveBeenCalled();
+    failure=false;await p.sendText();expect(calls[1]).toEqual(calls[0]);expect(p.data.replyText).toBe('');expect(toast).toHaveBeenCalledTimes(1);
 });

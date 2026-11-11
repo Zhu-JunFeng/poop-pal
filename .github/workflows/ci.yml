@@ -27,12 +27,14 @@ jobs:
         with: {node-version: '22'}
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter api exec prisma generate
       - run: pnpm lint && pnpm test && pnpm build
       - run: pnpm db:deploy && pnpm db:seed
       - run: |
           node apps/api/dist/src/main.js > /tmp/tongtong-api.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://localhost:3100/health && break || sleep 1; done
           pnpm test:integration
+          pnpm test:extras
       - name: Isolated settlement fixtures
         run: |
           export DATABASE_URL='postgresql://tongtong:test_only@localhost:57432/tongtong?schema=settlement'

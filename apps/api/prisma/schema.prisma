@@ -8,6 +8,9 @@ datasource db {
 }
 
 model User {
+  personaVersions PersonaVersion[]
+  exports DataExport[]
+  timer TimerDraft?
   entitlements         Entitlement[]       @relation("Entitlement_user")
   orders               Order[]             @relation("Order_user")
   requests             Idempotency[]       @relation("Idempotency_user")
@@ -88,7 +91,8 @@ model Reaction {
   recordId  String   @map("record_id") @db.Uuid
   fromUser  String   @map("from_user") @db.Uuid
   toUser    String   @map("to_user") @db.Uuid
-  sticker   Int
+  sticker   Int?
+  text      String? @db.VarChar(40)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   @@unique([recordId, fromUser])
@@ -395,4 +399,41 @@ model TeamWeekly {
 
   @@id([teamId, weekKey])
   @@map("team_weekly")
+}
+
+// Server-clock timer draft. Ending never creates a record by itself.
+model TimerDraft {
+  userId String @id @map("user_id") @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id String @unique @default(uuid()) @db.Uuid
+  startedAt DateTime @map("started_at") @db.Timestamptz
+  endedAt DateTime? @map("ended_at") @db.Timestamptz
+  durationS Int? @map("duration_s")
+  @@map("timer_draft")
+}
+
+// Private, short-lived export snapshot. Never store the download bearer token.
+model DataExport {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  format String
+  body String
+  tokenHash String @map("token_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@index([expiresAt])
+  @@map("data_export")
+}
+
+// Keep old eight-question TestResult intact. Each new algorithm has its own result.
+model PersonaVersion {
+  userId String @map("user_id") @db.Uuid
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  version String
+  answers Json
+  result Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@id([userId,version])
+  @@map("persona_version")
 }

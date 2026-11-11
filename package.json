@@ -16,7 +16,8 @@
     "dev:ui": "node scripts/ui-preview.mjs",
     "test:native": "node scripts/native-smoke.mjs",
     "start:local": "node --env-file=.env apps/api/dist/src/main.js",
-    "test:wechat": "node scripts/wechat-acceptance.mjs"
+    "test:wechat": "node scripts/wechat-acceptance.mjs",
+    "test:extras": "pnpm --filter api test:extras"
   },
   "devDependencies": {
     "miniprogram-automator": "^0.13.0"

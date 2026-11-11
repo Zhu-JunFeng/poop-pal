@@ -13,6 +13,12 @@ export class Records {
     constructor(private growth: Growth, private teams: Teams, private wechat: Wechat) { }
     async create(tx: Tx, u: User, body: unknown, now: Date, backfill = false) {
         const data = recordDto.parse(body), ts = data.ts ? new Date(data.ts) : now;
+        if (data.timerId) {
+            ensure(!backfill, '补记不使用当前计时');
+            const draft = await tx.timerDraft.findUnique({ where: { userId: u.id } });
+            ensure(!!draft && draft.id === data.timerId && !!draft.endedAt, '请先结束计时或刷新草稿');
+            data.durationS = draft!.durationS;
+        }
         ensure(withinRecordWindow(ts, now, backfill), '记录时间不在允许范围');
         await this.wechat.check(data.note || '', u.openid);
         const day = dayKeyOf(ts, config.DAY_CUTOFF_HOUR);
@@ -22,6 +28,7 @@ export class Records {
         const pool = content.reviews.filter(r => !used.some(x => x.reviewId === r.id));
         const review = pool[Math.floor(Math.random() * pool.length)] || { id: -(used.length + 1), text: `这一周的第${used.length + 1}个小记号，已经收好了。` };
         const record = await tx.record.create({ data: { userId: u.id, ts, dayKey: day, shape: data.shape, feeling: data.feeling ?? null, durationS: data.durationS ?? null, placeTag: data.placeTag ?? null, note: data.note || null, counted, isBackfill: backfill, review: review.text, reviewId: review.id, createdAt: now } });
+        if (data.timerId) await tx.timerDraft.delete({ where: { userId: u.id } });
         let updated = u;
         if (counted) {
             const isNewDay = !u.lastRecordDay || day > u.lastRecordDay;
@@ -53,10 +60,13 @@ export class Records {
         return record; const u = await tx.user.findUniqueOrThrow({ where: { id: record.userId } }); const s = u.settings as Record<string, unknown>; return { id: record.id, ts: record.ts, shape: record.shape, feeling: record.feeling, note: s.noteVisible ? record.note : null }; }
     async rescue(tx: Tx, u: User, now: Date) { ensure(rescueAvailable(u, now), '暂时不能救回连击'); const yesterday = addDays(dayKeyOf(now), -1); const updated = await tx.user.update({ where: { id: u.id }, data: { lastRecordDay: yesterday, rescueUsedAt: now, streak: { increment: 1 }, maxStreak: Math.max(u.maxStreak, u.streak + 1) } }); return { ok: true, streak: updated.streak }; }
     async clear(tx: Tx, userId: string, now: Date) {
+        await tx.dataExport.deleteMany({ where: { userId } });
+        await tx.timerDraft.deleteMany({ where: { userId } });
         const ids = (await tx.record.findMany({ where: { userId }, select: { id: true } })).map(r => r.id);
         await tx.reaction.deleteMany({ where: { OR: [{ recordId: { in: ids } }, { fromUser: userId }, { toUser: userId }] } });
         await tx.record.deleteMany({ where: { userId } });
         await tx.userAchievement.deleteMany({ where: { userId } });
+        await tx.personaVersion.deleteMany({ where: { userId } });
         await tx.testResult.deleteMany({ where: { userId } });
         await tx.user.update({ where: { id: userId }, data: { streak: 0, maxStreak: 0, power: 0, lastRecordDay: null, rescueUsedAt: null, personaCode: null } });
         await tx.share.deleteMany({ where: { userId } });

@@ -1,8 +1,9 @@
 {
-  "account": "sim_f0f946a2",
+  "account": "sim_74af0d63",
   "checks": [
     "native login and home",
-    "seven choices and real record save",
+    "timer persists across relaunch; ending does not save record",
+    "seven choices and real timed record save",
     "native Canvas record image",
     "offline save failure opens preview (mocked device API)",
     "history persisted shape",
@@ -10,6 +11,9 @@
     "hall real API",
     "new team report empty state",
     "native eight question quiz",
+    "12-question versioned personality and native card",
+    "native JSON export download",
+    "native text review rejection retains input and retry succeeds",
     "dark theme and reduced motion"
   ]
 }

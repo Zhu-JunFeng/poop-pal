@@ -13,3 +13,6 @@ export function teamIndex(members:MemberScore[],fullAttendance:boolean):{s:numbe
 export function tierOf(kind:'personal'|'team',value:number):{name:string;code:number;next:number|null;progress:number};
 export function persona(answers:number[]):{typeCode:string;typeName:string;tagline:string;bestBuddy:string;bars:Array<{name:string;value:number}>;traits:string[]};
 export function crest(seed:number):{cells:number[][];seed:number};
+
+export const personaV2Content:{version:string;questions:Array<{text:string;options:string[];axis:number;scores:number[]}>;types:Array<{typeName:string;tagline:string;buddyIndex:number;matching:string}>};
+export function personaV2(answers:number[]):ReturnType<typeof persona> & {version:string;matching:string};

@@ -54,6 +54,7 @@ export class Jobs {
                         }
                     }
                 }
+                await tx.dataExport.deleteMany({ where: { expiresAt: { lte: now } } });
                 await tx.idempotency.deleteMany({ where: { expiresAt: { lt: now } } });
                 // Remove direct identifiers after the seven-day tombstone period. Tokens remain revoked.
                 for (const u of await tx.user.findMany({ where: { deletedAt: { lt: new Date(+now - 7 * 86400000) } } })) {
