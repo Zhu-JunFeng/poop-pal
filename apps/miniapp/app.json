@@ -19,7 +19,8 @@
     "pages/team-public/index",
     "pages/couple/index",
     "pages/feedback/index",
-    "pages/ops/index"
+    "pages/ops/index",
+    "pages/wardrobe/index"
   ],
   "window": {
     "navigationBarTitleText": "通通",

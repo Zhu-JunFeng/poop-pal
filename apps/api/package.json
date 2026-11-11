@@ -17,7 +17,9 @@
     "test:couples": "tsx test/couples.ts",
     "test:notifications": "tsx test/notifications.ts",
     "test:moderation": "tsx test/moderation.ts",
-    "operator": "tsx --env-file=../../.env scripts/operator.ts"
+    "operator": "tsx --env-file=../../.env scripts/operator.ts",
+    "test:risk": "tsx test/risk.ts",
+    "test:rewards": "tsx test/rewards.ts"
   },
   "dependencies": {
     "@tongtong/shared": "workspace:*",

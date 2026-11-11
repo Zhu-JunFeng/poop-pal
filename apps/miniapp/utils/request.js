@@ -6,7 +6,7 @@ function raw(path, method, data, headers = {}) { return new Promise((resolve, re
     else
         reject({ status: r.statusCode, message: r.data && r.data.message || '加载失败' }); }, fail: () => reject({ message: '网络不太通，先看看旧的', network: true }) })); }
 function login() { if (loggingIn)
-    return loggingIn; loggingIn = (async () => { const code = config.local ? 'local:' + (wx.getStorageSync('localAccount') || config.localAccount) : await new Promise((resolve, reject) => wx.login({ success: r => resolve(r.code), fail: reject })); const r = await raw('/auth/login', 'POST', { code }); wx.setStorageSync('token', r.token); wx.setStorageSync('refreshToken', r.refreshToken); return r; })().finally(() => loggingIn = null); return loggingIn; }
+    return loggingIn; loggingIn = (async () => { const code = config.local ? 'local:' + (wx.getStorageSync('localAccount') || config.localAccount) : await new Promise((resolve, reject) => wx.login({ success: r => resolve(r.code), fail: reject })); let installId=wx.getStorageSync('installId');if(!installId){installId=key();wx.setStorageSync('installId',installId);} const r = await raw('/auth/login', 'POST', { code, installId }); wx.setStorageSync('token', r.token); wx.setStorageSync('refreshToken', r.refreshToken); return r; })().finally(() => loggingIn = null); return loggingIn; }
 async function refresh() { if (refreshing)
     return refreshing; refreshing = (async () => { try {
     const r = await raw('/auth/refresh', 'POST', { refreshToken: wx.getStorageSync('refreshToken') });

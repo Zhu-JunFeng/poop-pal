@@ -195,6 +195,7 @@ model TeamSeason {
 }
 
 model Boss {
+  ruleVersion String? @map("rule_version")
   team    Team    @relation("Boss_team", fields: [teamId], references: [id], onDelete: Cascade)
   teamId  String  @map("team_id") @db.Uuid
   weekKey String  @map("week_key")
@@ -474,6 +475,7 @@ model Operator {
 }
 
 model ModerationCase {
+  dedupeKey String? @unique @map("dedupe_key")
   id String @id @default(uuid()) @db.Uuid
   reporterId String? @map("reporter_id") @db.Uuid
   subjectId String? @map("subject_id") @db.Uuid
@@ -492,4 +494,38 @@ model ModerationCase {
   @@index([reporterId])
   @@index([subjectId])
   @@map("moderation_case")
+}
+
+// Seven-day keyed hashes of login network/install clues; never raw identifiers.
+model AccountSignal {
+  userId String @map("user_id") @db.Uuid
+  dayKey String @map("day_key")
+  networkHash String? @map("network_hash")
+  installHash String? @map("install_hash")
+  @@id([userId, dayKey])
+  @@index([dayKey])
+  @@map("account_signal")
+}
+
+model RewardGrant {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  itemId String @map("item_id")
+  sourceKey String @unique @map("source_key")
+  quantity Int
+  remaining Int
+  expireAt DateTime? @map("expire_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@index([userId, itemId])
+  @@map("reward_grant")
+}
+model Equipment {
+  ownerKey String @map("owner_key")
+  slot String
+  userId String @map("user_id") @db.Uuid
+  itemId String @map("item_id")
+  teamId String? @map("team_id") @db.Uuid
+  @@id([ownerKey, slot])
+  @@index([userId])
+  @@map("equipment")
 }

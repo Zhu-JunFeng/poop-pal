@@ -4,6 +4,8 @@ import { Prisma, User } from '@prisma/client';
 import { randomUUID, createHash } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
+import { inventory, equip, redeem, appearance, reward } from './rewards';
+import { captureSignal } from './risk';
 import { Moderation } from './moderation';
 import { Couples } from './couples';
 import { Hall } from './hall';
@@ -79,11 +81,11 @@ export class Api {
             }
             let data: unknown;
             if (path === '/auth/login' && method === 'POST') {
-                const b = z.object({ code: z.string().min(1).max(200) }).strict().parse(req.body);
+                const b = z.object({ code: z.string().min(1).max(200), installId:z.string().min(8).max(100).optional() }).strict().parse(req.body);
                 const openid = await this.wx.login(b.code);
                 data = await this.db.$transaction(async (tx) => { await tx.$executeRaw `SELECT pg_advisory_xact_lock(734822)`; let user = await tx.user.findUnique({ where: { openid } }); const isNew = !user; if (user?.deletedAt)
                     throw new BizError(401, 2001, '账号已注销'); if (!user)
-                    user = await tx.user.create({ data: { openid, lastActiveAt: now, inviteCode: await this.teams.code(tx) } }); await tx.user.update({where:{id:user.id},data:{lastActiveAt:now}}); return { ...this.tokens(user), isNew, user: safeUser(user) }; }, { timeout: 15000 });
+                    user = await tx.user.create({ data: { openid, lastActiveAt: now, inviteCode: await this.teams.code(tx) } }); await tx.user.update({where:{id:user.id},data:{lastActiveAt:now}}); await captureSignal(tx,user.id,now,req.ip,b.installId); return { ...this.tokens(user), isNew, user: safeUser(user) }; }, { timeout: 15000 });
             }
             else if (path === '/auth/refresh' && method === 'POST') {
                 const b = z.object({ refreshToken: z.string() }).strict().parse(req.body);
@@ -181,7 +183,7 @@ export class Api {
         const day = dayKeyOf(now);
         const match = (regex: RegExp) => path.match(regex);
         if (path === '/me' && method === 'GET') {
-            return { user: safeUser(u), settings: u.settings, power: u.power, streak: visibleStreak(u, now), maxStreak: u.maxStreak, total: await tx.record.count({ where: { userId: u.id } }), todayCount: await tx.record.count({ where: { userId: u.id, dayKey: day } }), canRescue: rescueAvailable(u, now) };
+            return { appearance:await appearance(tx,u.id,now), user: safeUser(u), settings: u.settings, power: u.power, streak: visibleStreak(u, now), maxStreak: u.maxStreak, total: await tx.record.count({ where: { userId: u.id } }), todayCount: await tx.record.count({ where: { userId: u.id, dayKey: day } }), canRescue: rescueAvailable(u, now) };
         }
         if (path === '/me/settings' && method === 'PATCH') {
             const data = settingsDto.parse(b);
@@ -211,6 +213,8 @@ export class Api {
                     await this.teams.score(tx, t.id, day);
                 }
                 await tx.buddy.updateMany({ where: { OR: [{ aUser: u.id }, { bUser: u.id }] }, data: { status: 'unbound' } });
+                await tx.equipment.deleteMany({where:{userId:u.id}});
+                await tx.rewardGrant.deleteMany({where:{userId:u.id}});
                 await this.moderation.erase(tx,u.id);
                 await tx.notificationGrant.deleteMany({ where: { userId: u.id } });
                 await tx.notification.deleteMany({ where: { userId: u.id } });
@@ -243,7 +247,8 @@ export class Api {
             const r = await tx.record.findUnique({ where: { id: uuid.parse(m[1]) } });
             if (!r || r.userId === u.id || !await this.records.canView(tx, u.id, r.userId))
                 throw notFound();
-            const data = z.union([z.object({ sticker: z.number().int().min(1).max(8) }).strict(), z.object({ text: z.string().trim().min(1).max(40) }).strict()]).parse(b);
+            const data = z.union([z.object({ sticker: z.number().int().min(1).max(11) }).strict(), z.object({ text: z.string().trim().min(1).max(40) }).strict()]).parse(b);
+            if('sticker' in data&&data.sticker>8){const inv=await inventory(tx,u.id,now);ensure(inv.items.some(i=>i.id===['boss-cheer','boss-cool','boss-heart'][data.sticker-9]&&i.quantity>0),'尚未获得这张Boss贴纸');}
             if ('text' in data) await this.wx.check(data.text, u.openid);
             await tx.reaction.create({ data: { recordId: r.id, fromUser: u.id, toUser: r.userId, ...data, createdAt: now } });
             await this.growth.evaluate(tx, u, now);
@@ -421,6 +426,8 @@ export class Api {
                     await tx.boss.update({ where: { teamId_weekKey: { teamId: id, weekKey: boss.weekKey } }, data: { claimed: true } });
                     for (const mem of await tx.teamMember.findMany({ where: { teamId: id, leftAt: null } })) {
                         await this.growth.unlock(tx, mem.userId, 'G06', now);
+                        const latest=await tx.record.findFirst({where:{userId:mem.userId,counted:true,dayKey:{gte:boss.weekKey}},orderBy:{ts:'desc'}});
+                        if(latest)await reward(tx,mem.userId,['boss-cheer','boss-cool','boss-heart'][parseInt(createHash('sha256').update(id+boss.weekKey+mem.userId).digest('hex').slice(0,8),16)%3],`boss:${id}:${boss.weekKey}`,latest.ts,now);
                         await tx.entitlement.create({ data: { userId: mem.userId, productId: `sticker_${Math.floor(Math.random() * 8) + 1}`, sourceKey: `boss:${id}:${boss.weekKey}:${mem.userId}` } });
                     }
                 }
@@ -448,6 +455,9 @@ export class Api {
         if(m&&method==='POST')return this.moderation.appeal(tx,u,uuid.parse(m[1]),b,now);
         m=path.match(/^\/ops\/cases\/([^/]+)\/resolve$/);
         if(m&&method==='POST')return this.moderation.resolve(tx,u,uuid.parse(m[1]),b,now);
+        if (path === '/me/inventory' && method==='GET')return inventory(tx,u.id,now);
+        if (path === '/me/equipment' && method==='POST')return equip(tx,u.id,b,now);
+        if (path === '/me/redeem' && method==='POST')return redeem(tx,u.id,b,now);
         if (path === '/achievements' && method === 'GET')
             return { items: await this.growth.list(tx, u.id) };
         if (path === '/achievements/mine' && method === 'GET')
@@ -532,7 +542,7 @@ export class Api {
             const scene = randomUUID().replace(/-/g, '');
             await tx.share.create({ data: { scene, userId: u.id, kind: data.kind === 'team' ? 'team' : 'test', payload: json(publicPayload) } });
             const code = await this.wx.acode(scene);
-            return { kind: data.kind, payload, scene, code };
+            return { kind: data.kind, payload, scene, code, appearance:await appearance(tx,u.id,now) };
         }
         if (path === '/share/track' && method === 'POST') {
             const data = z.object({ scene: z.string().max(32), action: z.enum(['expose', 'open', 'test_done', 'join', 'card_save', 'card_gen']) }).strict().parse(b);

@@ -14,35 +14,37 @@ function wrap(ctx, text, x, y, width, size, lineHeight, maxLines) { ctx.font = `
         line += char;
 } if (lines < maxLines)
     ctx.fillText(line, x, y + lines * lineHeight); }
-function drawBean(ctx,x,y,pose='smug') { paintCharacter(ctx,pose,x-140,y-140,280); }
+function drawBean(ctx,x,y,pose='smug',skin) { paintCharacter(ctx,pose,x-140,y-140,280,skin); }
 function drawShape(ctx, id) { paintShape(ctx, id, 270, 240, 216); }
 async function draw(canvas, card) {
     canvas.width = 750;
     canvas.height = 1000;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = light.paper;
+    const look=card.appearance||{},catalog=require('../shared/rewards-v1');
+    const palette={...light,lemon:(catalog.items.find(x=>x.id===look.card)||{}).color||light.lemon};
+    ctx.fillStyle = palette.paper;
     ctx.fillRect(0, 0, 750, 1000);
-    ctx.fillStyle = light.ink;
+    ctx.fillStyle = palette.ink;
     ctx.font = '600 24px sans-serif';
     ctx.fillText('通通  /  日常小事，认真庆祝', 48, 60);
-    ctx.fillStyle = light.lemon; ctx.fillRect(0, 92, 750, 370); ctx.fillStyle = light.ink;
+    ctx.fillStyle = palette.lemon; ctx.fillRect(0, 92, 750, 370); ctx.fillStyle = palette.ink;
     const p = card.payload;
     wrap(ctx, p.title, 48, 164, 650, 54, 68, 2);
     if (p.crestSeed !== undefined) {
-        ctx.fillStyle = light.lemon;
+        ctx.fillStyle = palette.lemon;
         ctx.fillRect(267, 246, 216, 216);
-        ctx.fillStyle = light.ink;
+        ctx.fillStyle = palette.ink;
         crest(p.crestSeed).cells.forEach(([x, y]) => ctx.fillRect(267 + x * 18, 246 + y * 18, 18, 18));
     }
     else if (p.shape) {
         drawShape(ctx, p.shape);
     }
-    else if(card.kind==='couple'){paintCharacter(ctx,'heart',180,230,210);paintCharacter(ctx,'buddy',380,230,210);}
+    else if(card.kind==='couple'){paintCharacter(ctx,'heart',180,230,210,look.skin);paintCharacter(ctx,'buddy',380,230,210);}
     else {
-        drawBean(ctx, 300, 330, card.kind==='buddy'?'heart':['achievement','tier','champion'].includes(card.kind)?'cheer':'smug');
+        drawBean(ctx, 300, 330, card.kind==='buddy'?'heart':['achievement','tier','champion'].includes(card.kind)?'cheer':'smug',look.skin);
     }
-    if (p.crestSeed !== undefined || p.shape) paintCharacter(ctx, p.crestSeed !== undefined ? 'buddy' : 'hello', 530, 285, 145);
-    ctx.fillStyle = light.ink;
+    if (p.crestSeed !== undefined || p.shape) paintCharacter(ctx, p.crestSeed !== undefined ? 'buddy' : 'hello', 530, 285, 145,look.skin);
+    ctx.fillStyle = palette.ink;
     if (card.kind === 'report') {
         const r = p.report;
         wrap(ctx, r.summary, 48, 485, 650, 30, 44, 2);
@@ -55,8 +57,8 @@ async function draw(canvas, card) {
             p.stats.forEach((v, i) => { ctx.fillText(String(v), 48 + i * 210, 720); ctx.font = '20px sans-serif'; ctx.fillText((card.kind === 'team' ? ['赛季积分'] : ['连续天数', '个人战力', '累计记录'])[i] || '', 48 + i * 210, 755); ctx.font = '800 52px sans-serif'; });
         }
     }
-    if(p.caption){ctx.fillStyle=light.muted;wrap(ctx,p.caption,48,778,650,20,26,1);}
-    ctx.fillStyle = light.ink;
+    if(p.caption){ctx.fillStyle=palette.muted;wrap(ctx,p.caption,48,778,650,20,26,1);}
+    ctx.fillStyle = palette.ink;
     ctx.fillRect(48, 810, 654, 2);
     if (card.code.image) {
         const image = canvas.createImage();
@@ -64,13 +66,13 @@ async function draw(canvas, card) {
         ctx.drawImage(image, 538, 834, 160, 160);
     }
     else {
-        ctx.strokeStyle = light.muted;
+        ctx.strokeStyle = palette.muted;
         ctx.strokeRect(548, 844, 130, 130);
-        ctx.fillStyle = light.muted;
+        ctx.fillStyle = palette.muted;
         wrap(ctx, '本地测试码', 558, 884, 110, 18, 28, 1);
         wrap(ctx, '不可扫描', 558, 912, 110, 18, 28, 1);
     }
-    ctx.fillStyle = light.muted;
+    ctx.fillStyle = palette.muted;
     wrap(ctx, '今天，也要轻轻松松。', 48, 880, 440, 24, 36, 2);
     return canvas;
 }

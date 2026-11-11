@@ -1,3 +1,4 @@
+import { reward, appearance, dailyPrizes, seasonPrizes } from './rewards';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomInt } from 'node:crypto';
@@ -88,8 +89,11 @@ export class Teams {
         const wk = weekKeyOf(dayKeyOf(now));
         const ms = await tx.teamMember.findMany({ where: { teamId, leftAt: null } });
         let boss = await tx.boss.findUnique({ where: { teamId_weekKey: { teamId, weekKey: wk } } });
-        if (!boss)
-            boss = await tx.boss.create({ data: { teamId, weekKey: wk, hp: 60 + 10 * ms.length } });
+        if (!boss) {
+            const effective=await tx.config.findUnique({where:{key:'bossV2EffectiveWeek'}});
+            const v2=!!effective&&wk>=String(effective.value);
+            boss = await tx.boss.create({ data: { teamId, weekKey: wk, hp: v2?7*ms.length:60 + 10 * ms.length,ruleVersion:v2?'boss-v2':'boss-v1' } });
+        }
         const rs = await tx.record.findMany({ where: { userId: { in: ms.map(m => m.userId) }, counted: true, dayKey: { gte: wk, lte: dayKeyOf(now) } }, orderBy: { ts: 'asc' } });
         const keys = new Set<string>();
         let damage = 0;
@@ -133,7 +137,7 @@ export class Teams {
         const daily = await this.score(tx, id, dayKeyOf(now));
         const boss = await this.boss(tx, id, now);
         const days = await tx.teamDaily.findMany({ where: { teamId: id, dayKey: { gte: weekKeyOf(dayKeyOf(now)) } }, orderBy: { dayKey: 'asc' } });
-        return { team: { ...team, seasonPoints: Number(team.seasonPoints), tier: tierOf('team', Number(team.seasonPoints)), crest: crest(team.crestSeed) }, members, todaySummary: { s: daily.s, k: daily.k, fullAttendance: daily.fullAttendance }, boss, days: days.map(d => ({ dayKey: d.dayKey, s: Number(d.s) })), relay: await this.relay(tx, id, now), applications: team.ownerId === userId ? await tx.teamApplication.findMany({ where: { teamId: id, status: 'pending' } }) : [] };
+        return { appearance:await appearance(tx,userId,now,id), team: { ...team, seasonPoints: Number(team.seasonPoints), tier: tierOf('team', Number(team.seasonPoints)), crest: crest(team.crestSeed) }, members, todaySummary: { s: daily.s, k: daily.k, fullAttendance: daily.fullAttendance }, boss, days: days.map(d => ({ dayKey: d.dayKey, s: Number(d.s) })), relay: await this.relay(tx, id, now), applications: team.ownerId === userId ? await tx.teamApplication.findMany({ where: { teamId: id, status: 'pending' } }) : [] };
     }
     async settle(tx: Tx, day: string, now: Date) {
         ensure(day < dayKeyOf(now), '只能结算已结束的业务日');
@@ -176,6 +180,7 @@ export class Teams {
                 }
             }
         }
+        await dailyPrizes(tx,day,now);
     }
     async weekly(tx: Tx, wk: string, now: Date) {
         const key = `weekly:${wk}`;
@@ -196,6 +201,7 @@ export class Teams {
                 const wins = await tx.teamWeekly.findMany({ where: { teamId: t.id, rank: 1, settled: true }, select: { weekKey: true } });
                 const five = Array.from({ length: 5 }, (_, i) => addDays(wk, -7 * i)).every(d => wins.some(w => w.weekKey === d));
                 for (const m of ms) {
+                    if(m.joinedAt<dayStart(addDays(wk,7)))for(const item of ['crest-weekly','title-weekly','skin-ticket'])await reward(tx,m.userId,item,`weekly:${wk}:${t.id}`,dayStart(addDays(wk,7)),now);
                     await this.growth.unlock(tx, m.userId, 'E05', now);
                     await this.growth.unlock(tx, m.userId, 'G07', now);
                     if (five)
@@ -226,7 +232,7 @@ export class Teams {
         }
         await tx.jobRun.create({ data: { key } });
     }
-    async rollover(tx: Tx, now: Date) { const anchor = await tx.config.findUniqueOrThrow({ where: { key: 'seasonAnchor' } }); const sk = seasonKey(dayKeyOf(now), String(anchor.value)); for (const t of await tx.team.findMany({ where: { disbandedAt: null } })) {
+    async rollover(tx: Tx, now: Date) { const anchor = await tx.config.findUniqueOrThrow({ where: { key: 'seasonAnchor' } }); const sk = seasonKey(dayKeyOf(now), String(anchor.value)); await seasonPrizes(tx,sk,now); for (const t of await tx.team.findMany({ where: { disbandedAt: null } })) {
         const current = await tx.teamSeason.findUnique({ where: { teamId_seasonKey: { teamId: t.id, seasonKey: sk } } });
         if (current)
             continue;

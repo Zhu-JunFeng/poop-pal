@@ -1,0 +1,21 @@
+module.exports={
+ "version":"rewards-v1",
+ "items":[
+  {"id":"frame-first","name":"初次见面","slot":"frame","color":"#F8E69A","source":"首次记录，7天有效"},
+  {"id":"theme-ticket","name":"卡面主题券","slot":"voucher","source":"连续7天"},
+  {"id":"skin-ticket","name":"皮肤券","slot":"voucher","source":"周赛及赛季奖励"},
+  {"id":"crest-daily","name":"今日闪闪","slot":"crest","color":"#F8E69A","source":"队伍日冠，24小时有效"},
+  {"id":"crest-weekly","name":"本周闪耀","slot":"crest","color":"#F3B8C7","source":"周赛冠军"},
+  {"id":"title-weekly","name":"这周很通","slot":"title","source":"周赛冠军"},
+  {"id":"crest-season","name":"赛季星光","slot":"crest","color":"#C2DDE8","source":"赛季冠军"},
+  {"id":"title-season","name":"本季最强厕所","slot":"title","source":"赛季冠军"},
+  {"id":"boss-cheer","name":"一起拿下","slot":"sticker","pose":"cheer","source":"击破周Boss"},
+  {"id":"boss-cool","name":"小事一桩","slot":"sticker","pose":"cool","source":"击破周Boss"},
+  {"id":"boss-heart","name":"默契满格","slot":"sticker","pose":"heart","source":"击破周Boss"},
+  {"id":"skin-pink","name":"莓果奶咖","slot":"skin","color":"#DEA6AD","redeem":"skin-ticket","source":"皮肤券兑换"},
+  {"id":"skin-cream","name":"香草奶咖","slot":"skin","color":"#E5BC96","redeem":"skin-ticket","source":"皮肤券兑换"},
+  {"id":"theme-pink","name":"桃子信纸","slot":"card","color":"#F3B8C7","redeem":"theme-ticket","source":"卡面主题券兑换"},
+  {"id":"theme-blue","name":"晴空信纸","slot":"card","color":"#C2DDE8","redeem":"theme-ticket","source":"卡面主题券兑换"}
+ ]
+}
+;

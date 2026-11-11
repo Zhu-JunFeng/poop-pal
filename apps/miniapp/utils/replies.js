@@ -15,3 +15,5 @@ const replyMethods = {
   }); }
 };
 module.exports={replyPresets,replyMethods};
+
+module.exports.bonusSticker=function(me){const id=['boss-cheer','boss-cool','boss-heart'].indexOf((me.appearance||{}).sticker);return id<0?[]:[{id:id+9,name:['一起拿下','小事一桩','默契满格'][id]}];};

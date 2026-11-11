@@ -1,12 +1,15 @@
+import { reward } from './rewards';
 import { Injectable } from '@nestjs/common';
 import { Prisma, User } from '@prisma/client';
 import { addDays, content, dayKeyOf, localMinutes, persona, reportWindow, regularMinutes } from './domain';
 type Tx = Prisma.TransactionClient;
 @Injectable()
 export class Growth {
-    async unlock(tx: Tx, userId: string, code: string, now: Date, progress = 1) { const a = await tx.achievement.findUnique({ where: { code } }); if (!a?.active)
+    async unlock(tx: Tx, userId: string, code: string, now: Date, progress = 1, eventAt = now) { const a = await tx.achievement.findUnique({ where: { code } }); if (!a?.active)
         return null; const old = await tx.userAchievement.findUnique({ where: { userId_code: { userId, code } } }); if (old?.unlockedAt)
-        return null; await tx.userAchievement.upsert({ where: { userId_code: { userId, code } }, create: { userId, code, progress, unlockedAt: now }, update: { progress, unlockedAt: now } }); if (a.rarity === 'legend')
+        return null; await tx.userAchievement.upsert({ where: { userId_code: { userId, code } }, create: { userId, code, progress, unlockedAt: now }, update: { progress, unlockedAt: now } }); if(code==='A01')await reward(tx,userId,'frame-first','achievement:A01',eventAt,now,1,7);
+        if(code==='A03')await reward(tx,userId,'theme-ticket','achievement:A03',eventAt,now);
+        if (a.rarity === 'legend')
         await tx.user.update({ where: { id: userId }, data: { power: { increment: 50 } } }); return { code: a.code, name: a.name, rarity: a.rarity }; }
     async evaluate(tx: Tx, u: User, now: Date) {
         const rows = await tx.record.findMany({ where: { userId: u.id }, orderBy: { ts: 'desc' } });
@@ -49,7 +52,7 @@ export class Growth {
             if (!a.active)
                 continue;
             if (progress >= a.condition.value) {
-                const v = await this.unlock(tx, u.id, a.code, now, progress);
+                const v = await this.unlock(tx, u.id, a.code, now, progress, latest?.ts||now);
                 if (v)
                     result.push(v);
             }

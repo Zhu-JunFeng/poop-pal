@@ -1,0 +1,15 @@
+import {Prisma} from '@prisma/client';import {createHmac} from 'node:crypto';import {config} from './config';import {dayKeyOf,addDays} from './domain';
+type Tx=Prisma.TransactionClient;
+export async function captureSignal(tx:Tx,userId:string,now:Date,network?:string,install?:string){const hash=(kind:string,value?:string)=>value?createHmac('sha256',config.JWT_SECRET).update(kind+':'+value).digest('hex'):null;const dayKey=dayKeyOf(now);await tx.accountSignal.upsert({where:{userId_dayKey:{userId,dayKey}},create:{userId,dayKey,networkHash:hash('network',network),installHash:hash('install',install)},update:{networkHash:hash('network',network),...(install?{installHash:hash('install',install)}:{})}});}
+export async function reviewRisks(tx:Tx,now:Date){
+ const day=dayKeyOf(now);await tx.accountSignal.deleteMany({where:{dayKey:{lt:addDays(day,-6)}}});
+ const enqueue=async(type:string,id:string,subjectId:string,evidence:object)=>{const dedupeKey=`risk-v1:${type}:${id}:${day}`;await tx.moderationCase.upsert({where:{dedupeKey},update:{},create:{dedupeKey,targetType:type,targetId:id,subjectId,reason:'自动发现线索，仅供人工复核，不代表违规',evidence:JSON.stringify({version:'risk-v1',day,...evidence}),createdAt:now,updatedAt:now}});};
+ for(const team of await tx.team.findMany({where:{disbandedAt:null}})){
+  const members=await tx.teamMember.findMany({where:{teamId:team.id,leftAt:null}}),ids=members.map(m=>m.userId);const signals=await tx.accountSignal.findMany({where:{userId:{in:ids},dayKey:day}});
+  for(const [field,threshold] of [['networkHash',5],['installHash',3]] as const){const counts=new Map<string,number>();for(const s of signals){const value=s[field];if(value)counts.set(value,(counts.get(value)||0)+1);}const count=Math.max(0,...counts.values());if(count>=threshold)await enqueue(field==='networkHash'?'risk_network':'risk_install',team.id,team.ownerId,{matchingAccounts:count,threshold,confidence:'low',note:'共享网络或安装线索不可单独作为处罚依据'});}
+  const frequency=await tx.record.groupBy({by:['userId'],where:{userId:{in:ids},dayKey:day,isBackfill:false},_count:true});const max=Math.max(0,...frequency.map(r=>r._count));if(max>=12)await enqueue('risk_frequency',team.id,team.ownerId,{maxRecordsPerMember:max,threshold:12,confidence:'low'});
+ }
+ // Compare settled daily gain with the other teams in the same pool; insufficient peers are unknown.
+ const previous=addDays(day,-1),daily=await tx.teamDaily.findMany({where:{dayKey:previous,settled:true},include:{team:{include:{shard:true}}}});
+ for(const candidate of daily){if(!candidate.team.shard||candidate.team.disbandedAt)continue;const peers=daily.filter(x=>x.teamId!==candidate.teamId&&x.team.shard?.pool===candidate.team.shard!.pool&&x.team.shard?.seasonKey===candidate.team.shard!.seasonKey).map(x=>Number(x.s)).sort((a,b)=>a-b);if(peers.length<20)continue;const p99=peers[Math.ceil(peers.length*.99)-1],gain=Number(candidate.s);if(p99>0&&gain>p99*2)await enqueue('risk_rank',candidate.teamId,candidate.team.ownerId,{scoreDay:previous,gain,p99,peerCount:peers.length,confidence:'review_required'});}
+}

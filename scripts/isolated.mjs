@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {existsSync,readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 if(existsSync('.env'))for(const line of readFileSync('.env','utf8').split('\n')){const m=line.match(/^([A-Z_]+)=(.*)$/);if(m&&!process.env[m[1]])process.env[m[1]]=m[2];}
-const suite=process.argv[2];if(!['management','competitions','settlement','hall','couples','notifications','moderation'].includes(suite))throw Error('Choose management, competitions or settlement');
+const suite=process.argv[2];if(!['management','competitions','settlement','hall','couples','notifications','moderation','risk','rewards'].includes(suite))throw Error('Choose management, competitions or settlement');
 if(process.env.APP_ENV!=='local'||process.env.WX_MOCK!=='true')throw Error('Isolated fixtures require local mock environment');
 const db=new URL(process.env.DATABASE_URL),redis=new URL(process.env.REDIS_URL);
 if(!['localhost','127.0.0.1','[::1]'].includes(db.hostname)||!['localhost','127.0.0.1','[::1]'].includes(redis.hostname))throw Error('Local database and Redis required');

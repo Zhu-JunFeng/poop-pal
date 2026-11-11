@@ -9,3 +9,5 @@ writeFileSync('apps/miniapp/shared/content.js','module.exports='+JSON.stringify(
 if(existsSync('apps/miniapp/shared/content.json'))unlinkSync('apps/miniapp/shared/content.json');
 
 writeFileSync('apps/miniapp/shared/persona-v2.js','module.exports='+readFileSync('packages/shared/src/persona-v2.json','utf8')+';');
+
+writeFileSync('apps/miniapp/shared/rewards-v1.js','module.exports='+readFileSync('packages/shared/src/rewards-v1.json','utf8')+';');

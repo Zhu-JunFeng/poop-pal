@@ -1,3 +1,4 @@
+import { reviewRisks } from './risk';
 import { Injectable } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { randomUUID } from 'node:crypto';
@@ -32,6 +33,8 @@ export class Jobs {
                     }
                 }
                 if (+now >= +dayStart(day) + 1800000) await this.teams.rollover(tx, now);
+                const riskKey='risk-hour:'+Math.floor(+now/3600000);
+                if(!await tx.jobRun.findUnique({where:{key:riskKey}})){await reviewRisks(tx,now);await tx.jobRun.create({data:{key:riskKey}});}
                 const w = reportWindow(now);
                 for (const t of await tx.team.findMany({ where: { disbandedAt: null, createdAt: { lt: w.end } } }))
                     await this.growth.report(tx, t.id, now);

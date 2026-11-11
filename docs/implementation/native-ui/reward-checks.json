@@ -1,0 +1,10 @@
+{
+  "run": "rewards_3de2001a",
+  "checks": [
+    "first record earns a seven-day frame",
+    "voucher exchange and skin equip (fixture voucher)",
+    "original skin preview and themed inventory",
+    "equipped skin reaches home",
+    "Canvas uses equipped skin and card palette"
+  ]
+}

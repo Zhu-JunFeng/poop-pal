@@ -1,7 +1,7 @@
 // Original Tongtong v4.1 poop character artwork. SVG assets and Canvas use this same geometry.
 const colors = { ink: '#82583F', yellow: '#D39B70', shade: '#BC8058', blue: '#E5BC96', blueShade: '#D5A47C', blueInk: '#91674C', face: '#4B3428', blush: '#EBA6AA', light: '#FFFBEA', pink: '#F3B8C7' };
-function character(pose) {
-    const blue = pose === 'buddy', fill = blue ? colors.blue : colors.yellow, ink = blue ? colors.blueInk : colors.ink;
+function character(pose, skin) {
+    const blue = pose === 'buddy', fill = skin === 'skin-pink' ? '#DEA6AD' : skin === 'skin-cream' ? '#E5BC96' : blue ? colors.blue : colors.yellow, ink = blue ? colors.blueInk : colors.ink;
     const art = [];
     const path = (d, color = fill, stroke = ink, width = 2.4) => art.push({ kind: 'path', d, fill: color, stroke, width });
     const ellipse = (cx, cy, rx, ry, color, opacity = 1) => art.push({ kind: 'ellipse', cx, cy, rx, ry, fill: color, opacity });
@@ -56,9 +56,9 @@ function character(pose) {
     if(pose==='buddy') { path([['M',189,108],['Q',201,98,204,113],['Q',218,104,218,119],['Q',204,128,204,116],['Q',193,124,189,108],['Z']], '#CAE6F4', '#607D92', 1.8); }
     return art;
 }
-function paintCharacter(ctx,pose,x,y,size) {
+function paintCharacter(ctx,pose,x,y,size,skin) {
     ctx.save(); ctx.translate(x,y); ctx.scale(size/280,size/280);ctx.lineCap='round';ctx.lineJoin='round';
-    character(pose).forEach(shape=>{
+    character(pose,skin).forEach(shape=>{
         ctx.globalAlpha=shape.opacity === undefined ? 1 : shape.opacity;ctx.beginPath();
         if(shape.kind==='ellipse') ctx.ellipse(shape.cx,shape.cy,shape.rx,shape.ry,0,0,Math.PI*2);
         else shape.d.forEach(([op,...args])=>{const method={M:'moveTo',L:'lineTo',C:'bezierCurveTo',Q:'quadraticCurveTo',Z:'closePath'}[op];ctx[method](...args);});
