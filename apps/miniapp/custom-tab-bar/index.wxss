@@ -1,2 +1,4 @@
 @import '../styles/tokens.wxss';
 .tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c-paper);color:var(--c-muted);border-top:1px solid var(--c-line);padding:8px 12px calc(6px + env(safe-area-inset-bottom));z-index:10}.tab{flex:1;display:flex;align-items:center;flex-direction:column;gap:3px;font-size:11px;font-weight:600;min-height:48px}.tab-icon{width:52px;height:30px;border-radius:20px;display:flex;align-items:center;justify-content:center}.active{font-weight:800;color:var(--c-ink)}.active .tab-icon{background:var(--c-primary)}
+
+.tab{position:relative}.chat-badge{position:absolute;top:0;right:16%;border-radius:12px;background:var(--c-tomato);color:var(--c-paper);font-size:11px;min-width:16px;padding:1px 4px;text-align:center}

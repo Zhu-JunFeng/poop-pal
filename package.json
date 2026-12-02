@@ -5,7 +5,9 @@
   "scripts": {
     "build": "pnpm --filter @tongtong/shared build && pnpm --filter api build && node scripts/miniapp-check.mjs",
     "lint": "pnpm --filter api lint && node scripts/miniapp-check.mjs",
-    "test": "pnpm --filter api test",
+    "test": "pnpm --filter api test && node --test scripts/release-check.test.mjs scripts/login-profile.test.mjs scripts/record-variants.test.mjs scripts/history-diary.test.mjs",
+    "release:check": "node scripts/release-check.mjs",
+    "test:target": "node scripts/target-acceptance.mjs",
     "test:integration": "pnpm --filter api test:integration",
     "dev": "pnpm --filter api dev",
     "db:deploy": "node scripts/local.mjs migrate",
@@ -18,7 +20,8 @@
     "start:local": "node --env-file=.env apps/api/dist/src/main.js",
     "test:wechat": "node scripts/wechat-acceptance.mjs",
     "test:extras": "pnpm --filter api test:extras",
-    "test:teams": "pnpm --filter api test:teams"
+    "test:teams": "pnpm --filter api test:teams",
+    "test:buttons": "node --test scripts/buttons.test.mjs"
   },
   "devDependencies": {
     "miniprogram-automator": "^0.13.0"

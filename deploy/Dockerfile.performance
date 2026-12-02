@@ -1,0 +1,10 @@
+# Existing dependency image has the same pnpm lockfile; no network install required.
+ARG BASE_IMAGE=tongtong-api:full-02
+FROM ${BASE_IMAGE}
+WORKDIR /app
+RUN cp -r apps/api/dist/src apps/api/performance-reference
+COPY apps ./apps
+COPY packages ./packages
+COPY scripts ./scripts
+COPY deploy ./deploy
+RUN pnpm build

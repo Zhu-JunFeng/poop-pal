@@ -1,0 +1,25 @@
+// Prepare the actual native client separately from the local development tree.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const root=path.resolve(import.meta.dirname,'..');
+const output=path.join(root,'output/miniapp-production');
+const apiBase='https://tongtong.zcn.world/api/v1';
+const project=JSON.parse(await fs.readFile(path.join(root,'project.config.json'),'utf8'));
+assert.equal(project.appid,'wx1a2269f86744bbdf');
+await fs.rm(output,{recursive:true,force:true});
+await fs.mkdir(output,{recursive:true});
+await fs.cp(path.join(root,'apps/miniapp'),path.join(output,'miniapp'),{recursive:true,filter:source=>!path.basename(source).startsWith('.')});
+await fs.writeFile(path.join(output,'miniapp/config.js'),`// Production client: no local account or mock login.\nmodule.exports=${JSON.stringify({apiBase,local:false})};\n`);
+await fs.writeFile(path.join(output,'project.config.json'),JSON.stringify({...project,miniprogramRoot:'miniapp/',setting:{...project.setting,urlCheck:true}},null,2)+'\n');
+const context={module:{exports:{}}};
+vm.runInNewContext(await fs.readFile(path.join(output,'miniapp/config.js'),'utf8'),context,{timeout:100});
+assert.equal(context.module.exports.local,false);
+assert.equal(context.module.exports.apiBase,apiBase);
+assert.equal(context.module.exports.localAccount,undefined);
+const app=JSON.parse(await fs.readFile(path.join(output,'miniapp/app.json'),'utf8'));
+for(const route of app.pages)for(const extension of ['js','json','wxml','wxss'])await fs.access(path.join(output,'miniapp',route+'.'+extension));
+const manifest={builtAt:new Date().toISOString(),appid:project.appid,apiBase,pages:app.pages.length,mockLogin:false,domainCheck:true,status:'native_client_prepared_not_uploaded',requires:['Backend new WeChat secret and health verification','WeChat legal domain configuration','Real account and device acceptance'],scope:'Native WeChat client; not a website; no secrets included'};
+await fs.writeFile(path.join(output,'release.json'),JSON.stringify(manifest,null,2)+'\n');
+console.log(JSON.stringify(manifest,null,2));

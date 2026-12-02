@@ -1,0 +1,366 @@
+{
+  "version": "fortune-cute-v1",
+  "source": "suanming-mcp@f08ec272b6928af8faa79300f50b4d740ffbbd1f",
+  "items": [
+    {
+      "id": "fortune-001",
+      "name": "大吉",
+      "text": "今天的开心，有人给你留了座。",
+      "sourceNo": 1
+    },
+    {
+      "id": "fortune-002",
+      "name": "大吉",
+      "text": "不用抢镜，你也有自己的高光。",
+      "sourceNo": 2
+    },
+    {
+      "id": "fortune-003",
+      "name": "大吉",
+      "text": "新的一天，先给自己鼓个掌。",
+      "sourceNo": 3
+    },
+    {
+      "id": "fortune-004",
+      "name": "大吉",
+      "text": "认真走的路，每一步都算数。",
+      "sourceNo": 4
+    },
+    {
+      "id": "fortune-005",
+      "name": "小吉",
+      "text": "本事先揣好，出场不用抢跑。",
+      "sourceNo": 5
+    },
+    {
+      "id": "fortune-006",
+      "name": "大吉",
+      "text": "给小计划松绑，让它出去逛逛。",
+      "sourceNo": 6
+    },
+    {
+      "id": "fortune-007",
+      "name": "大吉",
+      "text": "把窗打开，给好心情留条路。",
+      "sourceNo": 7
+    },
+    {
+      "id": "fortune-008",
+      "name": "大吉",
+      "text": "期待可以有，眉头先放个假。",
+      "sourceNo": 8
+    },
+    {
+      "id": "fortune-009",
+      "name": "大吉",
+      "text": "潜力还在，请勿提前小看自己。",
+      "sourceNo": 9
+    },
+    {
+      "id": "fortune-010",
+      "name": "小吉",
+      "text": "喜欢就说，嘴角可以先报到。",
+      "sourceNo": 10
+    },
+    {
+      "id": "fortune-011",
+      "name": "大吉",
+      "text": "把眼前的小美好，揣进口袋。",
+      "sourceNo": 11
+    },
+    {
+      "id": "fortune-012",
+      "name": "小吉",
+      "text": "和在乎的人，分一口今天的甜。",
+      "sourceNo": 13
+    },
+    {
+      "id": "fortune-013",
+      "name": "大吉",
+      "text": "努力没白费，进度条在偷偷长。",
+      "sourceNo": 14
+    },
+    {
+      "id": "fortune-014",
+      "name": "大吉",
+      "text": "慢慢向前，也是一种帅气。",
+      "sourceNo": 15
+    },
+    {
+      "id": "fortune-015",
+      "name": "小吉",
+      "text": "种下小期待，别天天拔起来看。",
+      "sourceNo": 16
+    },
+    {
+      "id": "fortune-016",
+      "name": "小吉",
+      "text": "先松松肩，今天试试顺着来。",
+      "sourceNo": 17
+    },
+    {
+      "id": "fortune-017",
+      "name": "大吉",
+      "text": "给开心留个门，它来时方便进。",
+      "sourceNo": 18
+    },
+    {
+      "id": "fortune-018",
+      "name": "大吉",
+      "text": "阴天也能过，笑容先借你一把。",
+      "sourceNo": 19
+    },
+    {
+      "id": "fortune-019",
+      "name": "小吉",
+      "text": "一点点也算，今天不许白忙活。",
+      "sourceNo": 20
+    },
+    {
+      "id": "fortune-020",
+      "name": "小吉",
+      "text": "站稳自己的节奏，不用追风跑。",
+      "sourceNo": 21
+    },
+    {
+      "id": "fortune-021",
+      "name": "大吉",
+      "text": "机会路过时，记得抬头打招呼。",
+      "sourceNo": 22
+    },
+    {
+      "id": "fortune-022",
+      "name": "大吉",
+      "text": "认真准备的人，也配一点期待。",
+      "sourceNo": 23
+    },
+    {
+      "id": "fortune-023",
+      "name": "小吉",
+      "text": "你有你的花期，不必照着别人开。",
+      "sourceNo": 24
+    },
+    {
+      "id": "fortune-024",
+      "name": "大吉",
+      "text": "有点拿手的事，就大方露一手。",
+      "sourceNo": 25
+    },
+    {
+      "id": "fortune-025",
+      "name": "大吉",
+      "text": "给新计划盖章：可以慢慢开始。",
+      "sourceNo": 26
+    },
+    {
+      "id": "fortune-026",
+      "name": "小吉",
+      "text": "今天夸夸自己，音量可以大点。",
+      "sourceNo": 27
+    },
+    {
+      "id": "fortune-027",
+      "name": "小吉",
+      "text": "善意随身带，遇见谁都轻一点。",
+      "sourceNo": 28
+    },
+    {
+      "id": "fortune-028",
+      "name": "小吉",
+      "text": "平常的小日子，也能撒点糖。",
+      "sourceNo": 29
+    },
+    {
+      "id": "fortune-029",
+      "name": "小吉",
+      "text": "不用催熟快乐，让它慢慢长大。",
+      "sourceNo": 30
+    },
+    {
+      "id": "fortune-030",
+      "name": "大吉",
+      "text": "新点子冒头了，先别急着按回去。",
+      "sourceNo": 31
+    },
+    {
+      "id": "fortune-031",
+      "name": "大吉",
+      "text": "世界挺宽，先迈你舒服的那步。",
+      "sourceNo": 32
+    },
+    {
+      "id": "fortune-032",
+      "name": "小吉",
+      "text": "事情一件件来，快乐也排得上。",
+      "sourceNo": 35
+    },
+    {
+      "id": "fortune-033",
+      "name": "小吉",
+      "text": "暂时没开花，也可以晒晒太阳。",
+      "sourceNo": 36
+    },
+    {
+      "id": "fortune-034",
+      "name": "小吉",
+      "text": "爬坡累了歇歇，没人收停车费。",
+      "sourceNo": 37
+    },
+    {
+      "id": "fortune-035",
+      "name": "小吉",
+      "text": "放过一个小纠结，脑袋轻两克。",
+      "sourceNo": 38
+    },
+    {
+      "id": "fortune-036",
+      "name": "小吉",
+      "text": "烦恼先晾晾，你去吹一会儿风。",
+      "sourceNo": 39
+    },
+    {
+      "id": "fortune-037",
+      "name": "小吉",
+      "text": "稳住小方向，慢船也能看风景。",
+      "sourceNo": 40
+    },
+    {
+      "id": "fortune-038",
+      "name": "小吉",
+      "text": "今天的认真，值得一枚小红花。",
+      "sourceNo": 41
+    },
+    {
+      "id": "fortune-039",
+      "name": "小吉",
+      "text": "重新开始，也算今天的新进度。",
+      "sourceNo": 42
+    },
+    {
+      "id": "fortune-040",
+      "name": "小吉",
+      "text": "先搞定一件小事，给自己捧场。",
+      "sourceNo": 43
+    },
+    {
+      "id": "fortune-041",
+      "name": "小吉",
+      "text": "长高一点点，也值得挺挺胸。",
+      "sourceNo": 44
+    },
+    {
+      "id": "fortune-042",
+      "name": "小吉",
+      "text": "辛苦到站了，请换乘休息线。",
+      "sourceNo": 45
+    },
+    {
+      "id": "fortune-043",
+      "name": "小吉",
+      "text": "今天宜松弛，眉毛不用站岗。",
+      "sourceNo": 46
+    },
+    {
+      "id": "fortune-044",
+      "name": "小吉",
+      "text": "不跟风也行，你自带一点香。",
+      "sourceNo": 47
+    },
+    {
+      "id": "fortune-045",
+      "name": "大吉",
+      "text": "多看一眼日常，也许藏着惊喜。",
+      "sourceNo": 48
+    },
+    {
+      "id": "fortune-046",
+      "name": "小吉",
+      "text": "守住自己的好，不必大声证明。",
+      "sourceNo": 49
+    },
+    {
+      "id": "fortune-047",
+      "name": "小吉",
+      "text": "小事认真点，开心就有落脚处。",
+      "sourceNo": 50
+    },
+    {
+      "id": "fortune-048",
+      "name": "小吉",
+      "text": "微光也是光，不用申请才发亮。",
+      "sourceNo": 51
+    },
+    {
+      "id": "fortune-049",
+      "name": "小吉",
+      "text": "给明天留点期待，今天先抱抱。",
+      "sourceNo": 52
+    },
+    {
+      "id": "fortune-050",
+      "name": "小吉",
+      "text": "等风的时候，也能吃口小点心。",
+      "sourceNo": 53
+    },
+    {
+      "id": "fortune-051",
+      "name": "小吉",
+      "text": "再走一小步，累了也允许停。",
+      "sourceNo": 55
+    },
+    {
+      "id": "fortune-052",
+      "name": "小吉",
+      "text": "安静待一会儿，脑袋也要下班。",
+      "sourceNo": 59
+    },
+    {
+      "id": "fortune-053",
+      "name": "小吉",
+      "text": "输赢先靠边，今天玩得开心吗。",
+      "sourceNo": 60
+    },
+    {
+      "id": "fortune-054",
+      "name": "小吉",
+      "text": "不必抓紧所有事，手也想放假。",
+      "sourceNo": 62
+    },
+    {
+      "id": "fortune-055",
+      "name": "小吉",
+      "text": "慢慢攒的努力，也有自己的分量。",
+      "sourceNo": 63
+    },
+    {
+      "id": "fortune-056",
+      "name": "小吉",
+      "text": "暂时没人鼓掌，你也很有价值。",
+      "sourceNo": 64
+    },
+    {
+      "id": "fortune-057",
+      "name": "小吉",
+      "text": "过程有点好玩，结果先别催。",
+      "sourceNo": 65
+    },
+    {
+      "id": "fortune-058",
+      "name": "小吉",
+      "text": "有点不完美，也不耽误可爱。",
+      "sourceNo": 66
+    },
+    {
+      "id": "fortune-059",
+      "name": "小吉",
+      "text": "忙里偷个小闲，找回自己的节奏。",
+      "sourceNo": 69
+    },
+    {
+      "id": "fortune-060",
+      "name": "小吉",
+      "text": "普通的一杯茶，也能装下惬意。",
+      "sourceNo": 70
+    }
+  ]
+}

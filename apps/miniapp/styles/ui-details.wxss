@@ -1,0 +1,44 @@
+/* Quiet surfaces and distinct original action recipes. Native buttons keep their semantics. */
+.screen button.ui-action:not([size='mini']){position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:auto;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;line-height:1.45;margin:0;box-sizing:border-box;border:1px solid var(--c-line);background:var(--c-primary-soft);color:var(--c-ink);overflow:visible;white-space:normal}
+.screen button.ui-action.tone-blue{background:var(--c-blue)}.screen button.ui-action.tone-pink{background:var(--c-pink)}
+.screen button.ui-action.primary{background:var(--c-primary);border-color:var(--c-on-primary);color:var(--c-on-primary)}
+.screen button.ui-action.ui-danger{background:var(--c-danger-soft);color:var(--c-tomato);box-shadow:none}
+.action-icon{width:20px;height:20px;flex:0 0 20px;pointer-events:none}.action-copy{min-width:0;line-height:1.45;overflow-wrap:anywhere;pointer-events:none}.action-speck{position:absolute;right:7px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--c-gold);opacity:.25;pointer-events:none}
+.edge-pebble{border-radius:18px 14px 16px 14px!important}.edge-ticket{border-radius:10px!important;border-style:dashed!important}.edge-tab{border-radius:14px 14px 8px 14px!important}.edge-soft{border-radius:16px!important}
+.edge-ticket .action-speck{width:9px;height:3px;border-radius:2px}.edge-tab .action-speck{width:7px;height:7px;border-radius:2px;transform:rotate(14deg)}
+.screen button.ui-back{display:inline-flex;flex:0 0 auto;min-height:44px;padding:8px 12px;font-size:14px;border:0;border-radius:22px!important}
+.ui-back .action-speck,.ui-danger .action-speck{display:none}.screen button.ui-compact{width:44px!important;height:44px!important;min-height:44px!important;padding:10px!important;flex:0 0 44px}.ui-compact .action-copy,.ui-compact .action-speck{display:none}
+.screen .row>button.ui-action:not([size='mini']),.screen .top>button.ui-action:not([size='mini']){width:auto;flex:0 0 auto}
+.screen .stack>button.ui-action:not([size='mini']){width:auto}.screen .row>input{flex:1;min-width:0;width:0}.screen .row>view{min-width:0}.screen .row>text{min-width:0;overflow-wrap:anywhere}.screen .row{flex-wrap:wrap;row-gap:10px}
+.screen .top{align-items:center;gap:12px;padding-bottom:16px}.screen .top>.brand{font-size:15px;text-align:right;min-width:0;line-height:1.4;flex:1}.screen>.hero{font-size:27px;margin:14px 0 20px;line-height:1.3}
+.screen .section{margin-top:22px}.screen .caption{line-height:1.6;overflow-wrap:anywhere}.screen .label{font-size:14px;font-weight:650}.screen input,.screen textarea{background:var(--c-field);line-height:1.5;min-width:0}.screen textarea{min-height:100px}
+.screen .menu-row{background:var(--c-blue);border:0;border-radius:14px;margin:10px 0;padding:10px 14px;min-height:62px;box-sizing:border-box}.screen .menu-row.menu-collection{background:var(--c-pink)}.screen .menu-row.menu-history{background:var(--c-primary-soft)}.screen .menu-icon{background:var(--c-field)}
+.entry-arrow{width:22px;height:22px;flex:0 0 22px;opacity:.8}.screen .paper{background:var(--c-surface)}.screen .list-row{overflow-wrap:anywhere}.screen .empty{padding:24px 12px}.screen .empty-character{width:130px;height:130px}.screen .stats .num{font-size:30px}.screen .stats{padding:20px 0}
+.screen button.ui-choice:not([size='mini']){gap:4px;overflow:hidden}.screen .reaction-grid>button.ui-choice:not([size='mini']){width:100%;padding:10px 2px;display:flex;flex-direction:column;min-width:0;border-radius:14px}.reaction-grid>button:nth-child(3n+1){background:var(--c-blue)!important}.reaction-grid>button:nth-child(3n+2){background:var(--c-primary-soft)!important}
+.screen button.mascot-touch.ui-action:not([size='mini']){position:absolute;border:0;background:transparent;padding:0;display:block;max-width:none;overflow:visible}
+.screen .record-button.ui-action{width:100%;min-height:58px;gap:10px}.record-button .action-copy{flex:1;display:flex;align-items:center;justify-content:space-between;text-align:left}.record-peek{position:absolute;width:36px;height:36px;right:20px;top:-22px;pointer-events:none}.record-button .action-speck{display:none}
+.ui-pressed{transform:scale(.98)!important;transition:transform 150ms ease-out!important}.fx-turn.ui-pressed .action-icon{animation:ui-turn 240ms ease-out}.fx-nod.ui-pressed .action-icon{animation:ui-nod 200ms ease-out}.fx-spark.ui-pressed .action-speck{opacity:1;background:transparent}.fx-spark.ui-pressed .action-speck:before{content:'✦';font-size:15px;color:var(--c-gold);position:absolute;right:0;top:-4px;animation:ui-spark 280ms ease-out both}.record-button.fx-spark.ui-pressed .action-icon{animation:ui-turn 240ms ease-out}
+button[disabled].ui-action{opacity:.5!important;transform:none!important;box-shadow:none!important}button[disabled].ui-action .action-speck{display:none}
+@keyframes ui-turn{0%{transform:rotate(0)}45%{transform:rotate(-12deg)}100%{transform:rotate(0)}}@keyframes ui-nod{0%,100%{transform:translateY(0)}45%{transform:translateY(-2px)}}@keyframes ui-spark{0%{opacity:0;transform:scale(.7)}45%{opacity:1;transform:scale(1.1) translateY(-4px)}100%{opacity:0;transform:scale(1) translateY(-8px)}}
+.ui-feedback{position:fixed;z-index:40;bottom:calc(98px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:80%;display:flex;gap:10px;align-items:center;background:var(--c-primary-soft);color:var(--c-ink);padding:12px 18px;border-radius:18px;border:1px solid var(--c-line);font-size:14px;pointer-events:none}.ui-feedback image{width:24px;height:24px;flex-shrink:0;animation:ui-turn 240ms ease-out}
+.reduce-motion .ui-action,.reduce-motion .ui-action:active,.reduce-motion .ui-pressed{transform:none!important;transition:none!important}.reduce-motion .action-icon,.reduce-motion .action-speck:before,.reduce-motion .ui-feedback image{animation:none!important}.reduce-motion .fx-spark.ui-pressed .action-speck:before{display:none}
+@media(prefers-reduced-motion:reduce){.ui-action,.ui-pressed{transform:none!important;transition:none!important}.action-icon,.action-speck:before,.ui-feedback image{animation:none!important}.fx-spark.ui-pressed .action-speck:before{display:none}}
+
+.screen .stack{gap:10px}.screen .ui-action+.ui-action{margin-top:0}.screen .row .ui-action+.ui-action,.screen .top .ui-action+.ui-action,.screen .stack .ui-action+.ui-action,.screen .reaction-grid .ui-action+.ui-action{margin-top:0}.screen .team-switch .ui-action+.ui-action{margin-top:0}
+/* Explicit dimensions beat native width:auto and keep the mascot artwork visible. */
+.screen button.mascot-touch.ui-action:not([size='mini']){width:440rpx;height:400rpx;min-height:0}
+.screen button.record-button.ui-action:not([size='mini']){margin-top:16px}
+.screen button.ui-action.selected{background:var(--c-primary-soft);border-color:var(--c-gold);box-shadow:inset 0 0 0 1px var(--c-gold)}
+.screen .member-actions button.react-button.ui-action:not([size='mini']){display:inline-flex;width:auto;min-height:44px;padding:0 12px;background:var(--c-primary-soft)}
+
+.ui-feedback.feedback-hand:before,.ui-feedback.feedback-hand:after{content:'';position:absolute;width:4px;height:8px;top:-4px;border-radius:2px;pointer-events:none;animation:ui-confetti 240ms ease-out both}.ui-feedback.feedback-hand:before{left:15px;background:var(--c-pink-ink);transform:rotate(-20deg)}.ui-feedback.feedback-hand:after{right:15px;background:var(--c-blue-ink);transform:rotate(20deg)}.ui-feedback.feedback-frame{border-style:dashed}.reduce-motion .ui-feedback:before,.reduce-motion .ui-feedback:after{display:none}@keyframes ui-confetti{from{opacity:0;top:2px}40%{opacity:1}to{opacity:0;top:-10px}}@media(prefers-reduced-motion:reduce){.ui-feedback:before,.ui-feedback:after{display:none}}
+.screen button.ui-action+button.ui-action{margin-top:0}.screen .row button.ui-action+button.ui-action,.screen .top button.ui-action+button.ui-action,.screen .stack button.ui-action+button.ui-action,.screen .team-switch button.ui-action+button.ui-action,.screen .reaction-grid button.ui-action+button.ui-action{margin-top:0}.screen .profile-stage+button.ui-action{margin-top:12px}
+
+/* Grid/flex groups own their gaps; sibling margins would stagger equal options. */
+.screen .grid>button.ui-action+button.ui-action,.screen .team-actions>button.ui-action+button.ui-action{margin-top:0}
+.screen .grid>button.ui-action{height:100%}
+.picker-arrow{vertical-align:middle;margin-left:8px}
+.screen .empty>.ui-action{margin-top:16px}
+
+/* Preserve full decimal scores within narrow summaries. */
+.screen .stats .num-score{font-size:24px;overflow-wrap:anywhere}

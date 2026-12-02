@@ -15,3 +15,21 @@ exports/
 
 .playwright-cli/
 output/
+
+# Credentials and local machine state
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.har
+
+# Generated acceptance evidence stays local; existing tracked design images remain.
+docs/implementation/**/*.json
+docs/implementation/**/*.txt
+docs/implementation/**/*.png
+docs/implementation/server-runtime/
+docs/implementation/target-runtime/
+docs/implementation/performance-optimization/
+docs/implementation/full-acceptance/

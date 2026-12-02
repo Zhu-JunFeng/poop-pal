@@ -35,14 +35,14 @@ export class TeamOperations {
     }
     async disband(tx:Prisma.TransactionClient, teamId:string, user:User, body:unknown, now:Date) {
         z.object({confirm:z.literal(true)}).strict().parse(body);
-        await this.teams.access(tx,teamId,user.id,true);
+        const team=await this.teams.access(tx,teamId,user.id,true);
         const changed=await tx.teamMember.updateMany({where:{teamId,leftAt:null},data:{leftAt:now}});
         await tx.competitionEnrollment.updateMany({where:{teamId,competition:{startsAt:{gt:now}}},data:{status:'cancelled'}});
         await tx.teamApplication.updateMany({where:{teamId,status:'pending'},data:{status:'rejected'}});
         await tx.team.update({where:{id:teamId},data:{disbandedAt:now,codeExpireAt:now,shardId:null}});
         await this.teams.score(tx,teamId,dayKeyOf(now));
         await tx.auditLog.create({data:{actor:user.id,action:'team.disband',targetId:teamId,detail:{members:changed.count},createdAt:now}});
-        await this.teams.snapshot(tx,now,true);
+        if(team.shardId)await this.teams.snapshotShard(tx,team.shardId,now,true);
         return {ok:true};
     }
 }

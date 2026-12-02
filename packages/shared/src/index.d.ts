@@ -16,3 +16,8 @@ export function crest(seed:number):{cells:number[][];seed:number};
 
 export const personaV2Content:{version:string;questions:Array<{text:string;options:string[];axis:number;scores:number[]}>;types:Array<{typeName:string;tagline:string;buddyIndex:number;matching:string}>};
 export function personaV2(answers:number[]):ReturnType<typeof persona> & {version:string;matching:string};
+
+export const homeCopy:{version:string;fortunes:string[];interaction:string[]};
+
+export const SHAPE_VARIANTS: {id:string; shape:number; name:string; code:string; artId:number}[];
+export function shapeLook(shape:number, variant?:string|null): {name:string;code:string;artId?:number};

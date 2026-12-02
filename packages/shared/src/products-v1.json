@@ -97,6 +97,172 @@
       "type": "cosmetic",
       "priceFen": 1200,
       "itemId": "theme-lavender"
+    },
+    {
+      "id": "sticker_pack_01",
+      "name": "派对贴纸包（8枚）",
+      "type": "cosmetic",
+      "priceFen": 600,
+      "itemId": "sticker-party-pack"
+    },
+    {
+      "id": "report_theme_01",
+      "name": "小日子手账周报版式",
+      "type": "cosmetic",
+      "priceFen": 1200,
+      "itemId": "report-journal"
+    },
+    {
+      "id": "card_first",
+      "name": "第一次的小庆祝卡面",
+      "type": "cosmetic",
+      "priceFen": 100,
+      "itemId": "theme-first",
+      "once": true
+    },
+    {
+      "id": "skin_char_01_vip",
+      "name": "莓果奶咖皮肤 · 会员价",
+      "type": "cosmetic",
+      "priceFen": 540,
+      "itemId": "skin-pink",
+      "memberOnly": true,
+      "baseProductId": "skin_char_01"
+    },
+    {
+      "id": "skin_char_02_vip",
+      "name": "香草奶咖皮肤 · 会员价",
+      "type": "cosmetic",
+      "priceFen": 540,
+      "itemId": "skin-cream",
+      "memberOnly": true,
+      "baseProductId": "skin_char_02"
+    },
+    {
+      "id": "card_theme_01_vip",
+      "name": "桃子信纸 · 会员价",
+      "type": "cosmetic",
+      "priceFen": 1080,
+      "itemId": "theme-pink",
+      "memberOnly": true,
+      "baseProductId": "card_theme_01"
+    },
+    {
+      "id": "card_theme_02_vip",
+      "name": "晴空信纸 · 会员价",
+      "type": "cosmetic",
+      "priceFen": 1080,
+      "itemId": "theme-blue",
+      "memberOnly": true,
+      "baseProductId": "card_theme_02"
+    },
+    {
+      "id": "skin_char_03_vip",
+      "name": "浓浓可可皮肤 · 会员价",
+      "type": "cosmetic",
+      "priceFen": 1080,
+      "itemId": "skin-cocoa",
+      "memberOnly": true,
+      "baseProductId": "skin_char_03"
+    },
+    {
+      "id": "skin_char_04_vip",
+      "name": "抹茶奶咖皮肤 · 会员价",
+      "type": "cosmetic",
+      "priceFen": 1080,
+      "itemId": "skin-matcha",
+      "memberOnly": true,
+      "baseProductId": "skin_char_04"
+    },
+    {
+      "id": "skin_char_05_vip",
+      "name": "芋泥奶咖皮肤 · 会员价",
+      "type": "cosmetic",
+      "priceFen": 1620,
+      "itemId": "skin-lavender",
+      "memberOnly": true,
+      "baseProductId": "skin_char_05"
+    },
+    {
+      "id": "skin_char_06_vip",
+      "name": "蜜桃奶咖皮肤 · 会员价",
+      "type": "cosmetic",
+      "priceFen": 1620,
+      "itemId": "skin-peach",
+      "memberOnly": true,
+      "baseProductId": "skin_char_06"
+    },
+    {
+      "id": "card_theme_03_vip",
+      "name": "薄荷信纸 · 会员价",
+      "type": "cosmetic",
+      "priceFen": 1080,
+      "itemId": "theme-mint",
+      "memberOnly": true,
+      "baseProductId": "card_theme_03"
+    },
+    {
+      "id": "card_theme_04_vip",
+      "name": "晚风信纸 · 会员价",
+      "type": "cosmetic",
+      "priceFen": 1080,
+      "itemId": "theme-lavender",
+      "memberOnly": true,
+      "baseProductId": "card_theme_04"
+    },
+    {
+      "id": "sticker_pack_01_vip",
+      "name": "派对贴纸包（8枚） · 会员价",
+      "type": "cosmetic",
+      "priceFen": 540,
+      "itemId": "sticker-party-pack",
+      "memberOnly": true,
+      "baseProductId": "sticker_pack_01"
+    },
+    {
+      "id": "report_theme_01_vip",
+      "name": "小日子手账周报版式 · 会员价",
+      "type": "cosmetic",
+      "priceFen": 1080,
+      "itemId": "report-journal",
+      "memberOnly": true,
+      "baseProductId": "report_theme_01"
+    },
+    {
+      "id": "crest_pack_01",
+      "name": "奶油队徽配色",
+      "type": "cosmetic",
+      "scope": "team",
+      "priceFen": 600,
+      "itemId": "crest-pastel"
+    },
+    {
+      "id": "crest_pack_01_vip",
+      "name": "奶油队徽配色 · 会员价",
+      "type": "cosmetic",
+      "scope": "team",
+      "priceFen": 540,
+      "itemId": "crest-pastel",
+      "memberOnly": true,
+      "baseProductId": "crest_pack_01"
+    },
+    {
+      "id": "toilet_skin_01",
+      "name": "队伍派对小屋",
+      "type": "cosmetic",
+      "scope": "team",
+      "priceFen": 1800,
+      "itemId": "decor-paid-party"
+    },
+    {
+      "id": "toilet_skin_01_vip",
+      "name": "队伍派对小屋 · 会员价",
+      "type": "cosmetic",
+      "scope": "team",
+      "priceFen": 1620,
+      "itemId": "decor-paid-party",
+      "memberOnly": true,
+      "baseProductId": "toilet_skin_01"
     }
   ]
 }

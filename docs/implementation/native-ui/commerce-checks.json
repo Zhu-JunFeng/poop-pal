@@ -1,5 +1,5 @@
 {
-  "run": "commerce_7dbc622a",
+  "run": "commerce_0f3498d9",
   "checks": [
     "payment disabled: no purchase controls or fake orders",
     "ordinary account cannot access task operations",

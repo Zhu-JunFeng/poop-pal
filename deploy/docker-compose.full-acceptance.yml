@@ -1,0 +1,60 @@
+name: tongtong-full-acceptance
+services:
+  postgres:
+    image: postgres:16-alpine
+    mem_limit: 256m
+    environment:
+      POSTGRES_USER: acceptance
+      POSTGRES_PASSWORD: acceptance_only
+      POSTGRES_DB: acceptance
+    ports:
+      - '127.0.0.1:3103:3100'
+      - '127.0.0.1:57433:5432'
+      - '127.0.0.1:58333:6379'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U acceptance -d acceptance']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    mem_limit: 128m
+    network_mode: service:postgres
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  checks:
+    image: ${TONGTONG_TEST_IMAGE:-tongtong-api:full-01}
+    mem_limit: 768m
+    network_mode: service:postgres
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    environment: &environment
+      APP_ENV: local
+      DATABASE_URL: postgresql://acceptance:acceptance_only@127.0.0.1:5432/acceptance?schema=public
+      REDIS_URL: redis://127.0.0.1:6379/0
+      JWT_SECRET: full-acceptance-only-never-production
+      WX_MOCK: 'true'
+      WX_APPID: wx1a2269f86744bbdf
+      PAYMENT_ENABLED: 'false'
+      PAYMENT_CONTRACT_VERIFIED: 'false'
+      PORT: 3100
+      LISTEN_HOST: 0.0.0.0
+    volumes:
+      - ${ACCEPTANCE_EVIDENCE_DIR:-./evidence}:/evidence
+    command: ['sh', 'scripts/full-acceptance-container.sh']
+  api:
+    profiles: [native]
+    image: ${TONGTONG_TEST_IMAGE:-tongtong-api:full-01}
+    mem_limit: 512m
+    network_mode: service:postgres
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    environment: *environment
+    command: ['node', 'apps/api/dist/src/main.js']

@@ -1,11 +1,20 @@
+import {refreshPaymentSession} from './payment-adapter';
+import {DirectChat} from './direct-chat';
+import {dailyFortune} from './fortune';
+import {TeamChat} from './team-chat';
+import {RequestGate,RequestCancelled} from './request-gate';
+import {hasBatchedRead,batchedRead} from './batched-reads';
+import {reviewContent,profileDto,reactionDto,teamPatchDto} from './content-preflight';
+import {RequestTiming} from './request-timing';
+import {Cards} from './cards';
 import {metrics,operationalHealth,logPath} from './monitoring';
 import {track,joinScene} from './sharing';
 import {lockRecord} from './record-lock';
-import {independentRead} from './read-routes';
+import {independentRead,hallRead} from './read-routes';
 import { All, Controller, Req, Res } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { Prisma, User } from '@prisma/client';
-import { randomUUID, createHash } from 'node:crypto';
+import { Prisma, User, Team } from '@prisma/client';
+import { randomUUID, createHash, createSecretKey } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { Payments } from './payments';
@@ -28,21 +37,24 @@ import { Notify } from './notify';
 import { Db } from './db';
 import { Wechat } from './wechat';
 import { Growth } from './growth';
-import { Teams } from './teams';
+import { Teams, HallReadState } from './teams';
 import { Records } from './records';
 import { config } from './config';
 import { BizError, ensure, notFound } from './errors';
 import { settingsDto, teamDto, codeDto, uuid, recordDto } from './validation';
 import { content, dayKeyOf, dayStart, addDays, visibleStreak, rescueAvailable, tierOf, persona, personaV2, personaV2Content, weekKeyOf } from './domain';
 type Tx = Prisma.TransactionClient;
-const safeUser = (u: User) => ({ id: u.id, nickname: u.nickname, inviteCode: u.inviteCode, personaCode: u.personaCode, birthday: u.birthday });
+import {profileAvatar,profileUpdate,profileComplete} from './profile';
+const safeUser = (u: User) => ({ id: u.id, profileComplete:profileComplete(u), avatar: profileAvatar(u.settings), nickname: u.nickname, inviteCode: u.inviteCode, personaCode: u.personaCode, birthday: u.birthday });
 const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
 @Controller()
 export class Api {
+    private readonly admission=new RequestGate(8);
+    private readonly jwtKey=createSecretKey(Buffer.from(config.JWT_SECRET));
     constructor(private db: Db, private wx: Wechat, private growth: Growth, private teams: Teams, private records: Records, private notify: Notify, private exports: Exports, private social: Social, private teamOperations: TeamOperations, private competitions: Competitions, private hall: Hall, private couples: Couples, private moderation: Moderation) { }
-    tokens(u: User) { const data = { sub: u.id, v: u.tokenVersion }; return { token: jwt.sign({ ...data, kind: 'access' }, config.JWT_SECRET, { expiresIn: '7d' }), refreshToken: jwt.sign({ ...data, kind: 'refresh' }, config.JWT_SECRET, { expiresIn: '30d' }) }; }
-    async auth(token: string, kind = 'access') { let claims; try {
-        claims = jwt.verify(token, config.JWT_SECRET) as {
+    tokens(u: User) { const data = { sub: u.id, v: u.tokenVersion }; return { token: jwt.sign({ ...data, kind: 'access' }, this.jwtKey, { expiresIn: '7d' }), refreshToken: jwt.sign({ ...data, kind: 'refresh' }, this.jwtKey, { expiresIn: '30d' }) }; }
+    claims(token: string, kind = 'access') { let claims; try {
+        claims = jwt.verify(token, this.jwtKey) as {
             sub: string;
             v: number;
             kind: string;
@@ -50,8 +62,22 @@ export class Api {
     }
     catch (e) {
         throw new BizError(401, e instanceof jwt.TokenExpiredError ? 2002 : 2001, '登录已过期');
-    } const u = await this.db.user.findUnique({ where: { id: claims.sub } }); if (!u || u.deletedAt || u.tokenVersion !== claims.v || claims.kind !== kind)
-        throw new BizError(401, 2001, '请重新登录'); return u; }
+    } if(claims.kind!==kind)throw new BizError(401,2001,'请重新登录');return claims; }
+    async auth(token:string,kind='access') {
+        let claims;
+        try { claims=this.claims(token,kind); } catch(e) {
+            // Expiry must not conceal a revoked/deleted refresh session.
+            if(kind==='refresh'&&e instanceof BizError&&e.code===2002){
+                const expired=jwt.verify(token,this.jwtKey,{ignoreExpiration:true}) as {sub:string;v:number;kind:string};
+                const u=await this.db.user.findUnique({where:{id:expired.sub}});
+                if(expired.kind!=='refresh'||!u||u.deletedAt||u.tokenVersion!==expired.v)throw new BizError(401,2001,'请重新登录');
+            }
+            throw e;
+        }
+        const u=await this.db.user.findUnique({where:{id:claims.sub}});
+        if(!u||u.deletedAt||u.tokenVersion!==claims.v)throw new BizError(401,2001,'请重新登录');
+        return u;
+    }
     @All('*')
     async handle(
     @Req()
@@ -59,8 +85,17 @@ export class Api {
     @Res()
     res: Response) {
         const requestId = randomUUID(), start = Date.now();
+        const timing=new RequestTiming();
         res.setHeader('X-Request-Id', requestId);
+        let release:(()=>void)|undefined;
+        const disconnected=new AbortController(),onClose=()=>disconnected.abort();
+        res.once('close',onClose);
+        if(res.destroyed||req.aborted)disconnected.abort();
         try {
+            timing.mark('admission');
+            if(req.path!=='/health')release=await this.admission.enter(disconnected.signal);
+            if(disconnected.signal.aborted)throw new RequestCancelled();
+            timing.mark('routing');
             const path = req.path.replace(/^\/api\/v1/, '').replace(/\/$/, '') || '/';
             const method = req.method;
             if (path === '/health') {
@@ -73,13 +108,29 @@ export class Api {
                 throw notFound();
             const sceneEvent=path.match(/^\/scene\/([a-zA-Z0-9_-]{1,32})\/events$/);
             const publicRoute = (method==='POST'&&!!sceneEvent)||(method === 'POST' && ['/auth/login', '/auth/refresh'].includes(path)) || (method === 'GET' && (path.startsWith('/scene/') || path.startsWith('/exports/')));
-            const u = publicRoute ? null : await this.auth((req.headers.authorization || '').replace(/^Bearer /, ''));
-            const now = await this.db.now();
-            const bucket = `limit:${u?.id || req.ip}:${method === 'GET' ? 'r' : 'w'}:${Math.floor(Date.now() / 60000)}`;
-            const hits = await this.db.redis.incr(bucket);
-            if (hits === 1)
-                await this.db.redis.expire(bucket, 65);
-            if (hits > (method === 'GET' ? 60 : 20))
+            timing.mark('auth');
+            const token=(req.headers.authorization||'').replace(/^Bearer /,'');
+            let u:User|null,now:Date,readValue:unknown;
+            const hallState:HallReadState={};
+            let earlyRead=!publicRoute&&hasBatchedRead(method,path);
+            if(earlyRead){
+                const claims=this.claims(token);now=await this.db.now();
+                const state:{user?:User;hall?:HallReadState}={hall:hallState};
+                timing.mark('authorizedRead');
+                try{
+                    readValue=await batchedRead(this.db,path,req.query,{id:claims.sub,tokenVersion:claims.v} as User,now,state);
+                    u=state.user!;
+                }catch(error){
+                    // Invalid parameters/resources keep the original auth -> rate limit -> error order.
+                    if(!(error instanceof z.ZodError)&&!(error instanceof BizError&&error.status>=400&&error.status<500&&error.status!==401))throw error;
+                    earlyRead=false;u=await this.auth(token);
+                }
+            }else{u=publicRoute?null:await this.auth(token);now=await this.db.now();}
+            timing.mark('preflight');
+            const chatRead=method==='PUT'&&(/^\/teams\/[^/]+\/messages\/read$/.test(path)||/^\/direct-chats\/[^/]+\/read$/.test(path));
+            const bucket = `limit:${u?.id || req.ip}:${chatRead?'chat-read':method === 'GET' ? 'r' : 'w'}:${Math.floor(Date.now() / 60000)}`;
+            const hits=Number(await this.db.redis.eval("local n=redis.call('incr',KEYS[1]); if n==1 then redis.call('expire',KEYS[1],65) end; return n",1,bucket));
+            if (hits > (chatRead?120:method === 'GET' ? 60 : 20))
                 throw new BizError(429, 3003, '稍后再试');
             if(sceneEvent&&method==='POST'){const body=z.object({action:z.enum(['open','test_done'])}).strict().parse(req.body),key=z.string().regex(/^[\w-]{8,100}$/).parse(req.header('Idempotency-Key'));const value=await this.db.$transaction(tx=>track(tx,sceneEvent[1],body.action,key));return res.json({code:0,message:'ok',data:value,requestId});}
             if (method === 'GET' && path.startsWith('/exports/')) {
@@ -92,6 +143,11 @@ export class Api {
                 res.setHeader('X-Content-Type-Options', 'nosniff');
                 res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
                 return res.type(file.format === 'csv' ? 'text/csv; charset=utf-8' : 'application/json; charset=utf-8').send(file.body);
+            }
+            if(path==='/payments/session'&&method==='POST'){
+                new PaymentAdapter(this.db,this.wx).ready();
+                const data=await refreshPaymentSession(this.wx,u!.openid,req.body);
+                return res.json({code:0,message:'ok',data,requestId});
             }
             const opsPay=path.match(/^\/ops\/orders\/([^/]+)\/(refresh|refund)$/);
             if(opsPay&&method==='POST'){ensure(!!req.header('Idempotency-Key'),'缺少请求标识');const role=await this.db.operator.findUnique({where:{userId:u!.id}});ensure(role?.role==='admin','仅管理员可操作订单');const id=uuid.parse(opsPay[1]),flow=new PaymentFlow(this.db,this.wx);let result;if(opsPay[2]==='refund')result=await flow.refund(u!.id,id,req.body,now);else{const order=await this.db.order.findUniqueOrThrow({where:{id}});result=await flow.refresh(order.userId,id,now);await this.db.auditLog.create({data:{actor:u!.id,action:'payment.reconcile',targetId:id,detail:{status:result.status},createdAt:now}});}return res.json({code:0,message:'ok',data:result,requestId});}
@@ -133,55 +189,91 @@ export class Api {
                 // Pure reads use a consistent snapshot and do not queue behind settlement writes.
                 const readOnly=independentRead(method,path);
                 const recordWrite=method==='POST'&&['/records','/records/backfill'].includes(path);
-                if(recordWrite){const input=recordDto.parse(req.body);await this.wx.check(input.note||'',user.openid);}
-                data = await this.db.$transaction(async (tx) => {
-                    if(recordWrite)await lockRecord(tx,user.id);else if(!readOnly)await tx.$executeRaw `SELECT pg_advisory_xact_lock(734822)`;
-                    const current = await tx.user.findUniqueOrThrow({ where: { id: user.id } });
+                await reviewContent(this.wx,method,path,req.body||{},user.openid);
+                if(hallRead(method,path)&&path!=='/hall/overview')await this.teams.prepareHall(user.id,now);
+                timing.mark('connection');
+                data = earlyRead?readValue:await this.db.$transaction(async (tx) => {
+                    timing.mark('lock');
+                    let lockedUser:User|undefined;
+                    const recordState:{teams?:Team[]}={};
+                    if(recordWrite)lockedUser=await lockRecord(tx,user.id,recordState);else if(!readOnly)await tx.$executeRaw `SELECT pg_advisory_xact_lock(734822)`;
+                    timing.mark('business');
+                    const current = lockedUser||await tx.user.findUniqueOrThrow({ where: { id: user.id } });
                     if (current.deletedAt || current.tokenVersion !== user.tokenVersion)
                         throw new BizError(401, 2001, '登录已过期');
                     if (!readOnly&&(!current.lastActiveAt || +now-+current.lastActiveAt>=60000)) await tx.user.update({where:{id:current.id},data:{lastActiveAt:now}});
-                    if (mutable) {
+                    const directOpen=/^\/teams\/[^/]+\/direct-chats$/.test(path);
+                    const directRoute=path.match(/^\/direct-chats\/([^/]+)\/(messages|read|prefs)$/);
+                    if(directRoute)await new DirectChat().access(tx,current.id,uuid.parse(directRoute[1]));
+                    const chatMembership=directRoute||path.match(/^\/teams\/([^/]+)\/messages(?:\/(read|prefs))?$/);
+                    if(chatMembership&&!directRoute)await new TeamChat().member(tx,current.id,chatMembership[1]);
+                    if (mutable && !chatMembership && !directOpen) {
                         const cached = await tx.idempotency.findUnique({ where: { key: fullKey } });
                         if (cached && cached.expiresAt > now) {
                             ensure(cached.fingerprint === fingerprint, '同一请求标识不能用于不同内容');
                             return cached.response;
                         }
                     }
-                    const value = await this.dispatch(tx, method, path, req.body || {}, req.query, current, now,recordWrite);
-                    if (mutable && path !== '/me/account' && path !== '/me/records') {
+                    const value = await this.dispatch(tx, method, path, req.body || {}, req.query, current, now,true,hallState,recordState.teams);
+                    if (mutable && !chatMembership && !directOpen && path !== '/me/account' && path !== '/me/records') {
                         await tx.idempotency.upsert({ where: { key: fullKey }, create: { key: fullKey, userId: user.id, fingerprint, response: json(value), expiresAt: new Date(+now + 86400000) }, update: { fingerprint, response: json(value), expiresAt: new Date(+now + 86400000) } });
                     }
+                    timing.mark('commit');
                     return value;
                 }, { timeout: 20000, maxWait: 20000, isolationLevel:readOnly?'RepeatableRead':'ReadCommitted' });
-                if(readOnly)await this.db.user.updateMany({where:{id:user.id,deletedAt:null,OR:[{lastActiveAt:null},{lastActiveAt:{lte:new Date(+now-60000)}}]},data:{lastActiveAt:now}});
+                timing.mark('postflight');
+                if(path==='/cards'&&method==='POST'){
+                    const card=data as {scene:string;code?:unknown};
+                    data={...card,code:await this.wx.acode(card.scene)};
+                }
+                if(hallState.refresh&&await this.teams.refreshHall(hallState.refresh,now)){
+                    // The cold refresher reads again with fresh authorization; no private data is cached.
+                    data=await this.db.$transaction(async tx=>{
+                        const current=await tx.user.findUniqueOrThrow({where:{id:user.id}});
+                        if(current.deletedAt||current.tokenVersion!==user.tokenVersion)throw new BizError(401,2001,'登录已过期');
+                        return this.teams.hall(tx,user.id,now,hallState);
+                    },{isolationLevel:'RepeatableRead'});
+                }
+                if(readOnly&&(!user.lastActiveAt||+now-+user.lastActiveAt>=60000))await this.db.$executeRaw`UPDATE "user" SET last_active_at=${now} WHERE id=${user.id}::uuid AND deleted_at IS NULL AND (last_active_at IS NULL OR last_active_at<=${new Date(+now-60000)})`;
                 if (path.startsWith('/hall')) {
-                    await this.db.redis.zadd('online:global', +now, user.id);
-                    await this.db.redis.zremrangebyscore('online:global', '-inf', +now - 300000);
-                    for (const t of await this.teams.active(this.db, user.id))
-                        if (t.shardId) {
-                            await this.db.redis.zadd(`online:${t.shardId}`, +now, user.id);
-                            await this.db.redis.zremrangebyscore(`online:${t.shardId}`, '-inf', +now - 300000);
-                        }
+                    const online=this.db.redis.multi().zadd('online:global', +now, user.id).zremrangebyscore('online:global', '-inf', +now - 300000);
+                    const shards=hallState.shards??(await this.teams.active(this.db,user.id)).flatMap(t=>t.shardId?[t.shardId]:[]);
+                    for(const shard of shards)online.zadd(`online:${shard}`, +now, user.id).zremrangebyscore(`online:${shard}`, '-inf', +now - 300000);
+                    await online.exec();
                 }
             }
             return res.json({ code: 0, message: 'ok', data, requestId });
         }
         catch (error) {
+            if(error instanceof RequestCancelled){res.statusCode=499;return;}
             let e = error instanceof BizError ? error : new BizError(500, 5000, '服务暂时不可用');
             if (error instanceof z.ZodError)
                 e = new BizError(400, 1001, '请检查填写内容');
             if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
                 e = new BizError(409, 3002, '内容已存在');
             if (e.status === 500)
-                console.error(JSON.stringify({ requestId, error: error instanceof Error ? error.name : 'unknown', action: 'request.failed' }));
+                console.error(JSON.stringify({ requestId, error: error instanceof Error ? error.name : 'unknown', action: 'request.failed',path:logPath(req.path),...timing.failure(error),stages:timing.ms }));
             return res.status(e.status).json({ code: e.code, message: e.message, data: e.subCode ? { subCode: e.subCode } : null, requestId });
         }
         finally {
+            res.off('close',onClose);
+            release?.();
+            timing.mark('done');
             metrics.observe('api',Date.now()-start,res.statusCode>=500);
-            console.log(JSON.stringify({ requestId, method: req.method, path: logPath(req.path), status: res.statusCode, cost: Date.now() - start }));
+            console.log(JSON.stringify({ requestId, method: req.method, path: logPath(req.path), status: res.statusCode, cost: Date.now() - start,...(process.env.PERFORMANCE_DIAGNOSTICS==='true'?{stages:timing.ms}:{}) }));
         }
     }
-    async dispatch(tx: Tx, method: string, path: string, b: Record<string, unknown>, q: Request['query'], u: User, now: Date, noteReviewed=false): Promise<unknown> {
+    async dispatch(tx: Tx, method: string, path: string, b: Record<string, unknown>, q: Request['query'], u: User, now: Date, noteReviewed=false, hallState?:HallReadState,recordTeams?:Team[]): Promise<unknown> {
+        const direct=new DirectChat(),dm=path.match(/^\/direct-chats\/([^/]+)\/(messages|read|prefs)$/),open=path.match(/^\/teams\/([^/]+)\/direct-chats$/);
+        if(open&&method==='POST')return direct.open(tx,u,uuid.parse(open[1]),b,now);
+        if(path==='/me/direct-chat/unread'&&method==='GET')return direct.unread(tx,u.id,now);
+        if(dm){const id=uuid.parse(dm[1]);if(dm[2]==='messages'&&method==='GET')return direct.list(tx,u.id,id,q,now);if(dm[2]==='messages'&&method==='POST')return direct.send(tx,u,id,b,now);if(dm[2]==='read'&&method==='PUT')return direct.read(tx,u.id,id,b,now);if(dm[2]==='prefs'&&method==='PUT')return direct.prefs(tx,u.id,id,b);}
+        if(path==='/hall/report'&&method==='POST'&&b.targetType==='direct_chat')return direct.report(tx,u,b,now);
+        const chat=new TeamChat(), chatRoute=path.match(/^\/teams\/([^/]+)\/messages(?:\/(read|prefs))?$/);
+        if(path==='/me/team-chat/unread'&&method==='GET')return chat.unread(tx,u.id,now);
+        if(chatRoute){const id=uuid.parse(chatRoute[1]);if(method==='GET'&&!chatRoute[2])return chat.list(tx,u.id,id,q,now);if(method==='POST'&&!chatRoute[2])return chat.send(tx,u,id,b,now);if(method==='PUT'&&chatRoute[2]==='read')return chat.read(tx,u.id,id,b,now);if(method==='PUT'&&chatRoute[2]==='prefs')return chat.prefs(tx,u.id,id,b);}
+        if(path==='/hall/report'&&method==='POST'&&b.targetType==='chat')return chat.report(tx,u,b,now);
+
         if (path === '/buddies/link' && method === 'POST') return this.social.invite(tx, u, b, now);
         if (path === '/buddies/link/accept' && method === 'POST') return this.social.accept(tx, u, b, now);
         if (path === '/me/exports' && method === 'POST') return this.exports.create(tx, u.id, b, now);
@@ -206,17 +298,21 @@ export class Api {
         const day = dayKeyOf(now);
         const match = (regex: RegExp) => path.match(regex);
         if (path === '/me' && method === 'GET') {
-            return { appearance:await appearance(tx,u.id,now), user: safeUser(u), settings: u.settings, power: u.power, streak: visibleStreak(u, now), maxStreak: u.maxStreak, total: await tx.record.count({ where: { userId: u.id } }), todayCount: await tx.record.count({ where: { userId: u.id, dayKey: day } }), canRescue: rescueAvailable(u, now) };
+            const [counts]=await tx.$queryRaw<Array<{total:bigint;today:bigint}>>`SELECT count(*) AS total,count(*) FILTER (WHERE day_key=${day}) AS today FROM record WHERE user_id=${u.id}::uuid`;
+            return { appearance:await appearance(tx,u.id,now), user: safeUser(u), settings: u.settings, power: u.power, streak: visibleStreak(u, now), maxStreak: u.maxStreak, total: Number(counts.total), todayCount: Number(counts.today), canRescue: rescueAvailable(u, now) };
         }
         if (path === '/me/settings' && method === 'PATCH') {
             const data = settingsDto.parse(b);
             return tx.user.update({ where: { id: u.id }, data: { settings: { ...(u.settings as object), ...data } }, select: { settings: true } });
         }
         if (path === '/me/profile' && method === 'PATCH') {
-            const data = z.object({ nickname: z.string().trim().min(1).max(12).optional(), birthday: z.string().regex(/^\d{2}-\d{2}$/).refine(v => { const d = new Date('2000-' + v + 'T00:00:00Z'); return !isNaN(+d) && d.toISOString().slice(5, 10) === v; }).nullable().optional() }).strict().parse(b);
-            if (data.nickname)
+            const data = profileDto.parse(b);
+            if (data.nickname&&!noteReviewed)
                 await this.wx.check(data.nickname, u.openid);
-            return safeUser(await tx.user.update({ where: { id: u.id }, data }));
+            const update=profileUpdate(u.settings,data);
+            const next={nickname:data.nickname??u.nickname,settings:update.settings??u.settings};
+            if((data.avatar!==undefined||data.nickname!==undefined)&&profileAvatar(next.settings)&&next.nickname.trim())update.settings={...(next.settings as object),profileVersion:1};
+            return safeUser(await tx.user.update({ where: { id: u.id }, data: update }));
         }
         if (['/me/records', '/me/account'].includes(path) && method === 'DELETE') {
             z.object({ confirm: z.literal(true) }).strict().parse(b);
@@ -236,7 +332,7 @@ export class Api {
                     await this.teams.score(tx, t.id, day);
                 }
                 await tx.buddy.updateMany({ where: { OR: [{ aUser: u.id }, { bUser: u.id }] }, data: { status: 'unbound' } });
-                await tx.equipment.deleteMany({where:{userId:u.id}});
+                for(const item of await tx.equipment.findMany({where:{userId:u.id}})){const paid=item.teamId&&await tx.teamEntitlement.findFirst({where:{teamId:item.teamId,itemId:item.itemId,OR:[{expireAt:null},{expireAt:{gt:now}}]}});const team=paid?await tx.team.findUnique({where:{id:item.teamId!}}):null;if(team&&!team.disbandedAt&&team.ownerId!==u.id)await tx.equipment.update({where:{ownerKey_slot:{ownerKey:item.ownerKey,slot:item.slot}},data:{userId:team.ownerId}});else await tx.equipment.delete({where:{ownerKey_slot:{ownerKey:item.ownerKey,slot:item.slot}}});}
                 await tx.rewardGrant.deleteMany({where:{userId:u.id}});
                 await this.moderation.erase(tx,u.id);
                 await tx.notificationGrant.deleteMany({ where: { userId: u.id } });
@@ -246,19 +342,35 @@ export class Api {
             return this.records.clear(tx, u.id, now);
         }
         if (path === '/records' && method === 'POST')
-            return this.records.create(tx, u, b, now,false,noteReviewed);
+            return this.records.create(tx, u, b, now,false,noteReviewed,recordTeams);
         if (path === '/records/backfill' && method === 'POST')
-            return this.records.create(tx, u, b, now, true,noteReviewed);
+            return this.records.create(tx, u, b, now, true,noteReviewed,recordTeams);
+        if (path === '/records/calendar' && method === 'GET') {
+            const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).parse(q.month);
+            const start = new Date(month + '-01T00:00:00+08:00');
+            const end = new Date(Date.UTC(Number(month.slice(0,4)), Number(month.slice(5)), 1) - 8*3600000);
+            const rows = await tx.record.findMany({ where: { userId:u.id, ts:{gte:start,lt:end} }, select:{ts:true,isBackfill:true} });
+            const days: Record<string,{date:string;count:number;backfill:number}> = {};
+            for (const row of rows) {
+                const date = new Date(+row.ts+8*3600000).toISOString().slice(0,10);
+                const item = days[date] ||= {date,count:0,backfill:0};
+                item.count++; if(row.isBackfill)item.backfill++;
+            }
+            return {month,days:Object.values(days)};
+        }
         if (['/records', '/records/today'].includes(path) && method === 'GET') {
             const limit = z.coerce.number().int().min(1).max(50).parse(q.limit || 20);
             const cursor = q.cursor ? uuid.parse(q.cursor) : undefined;
             if (cursor && !await tx.record.findFirst({ where: { id: cursor, userId: u.id } }))
                 throw notFound();
-            const where = { userId: u.id, ...(path.endsWith('today') ? { dayKey: day } : {}) };
+            const selected = q.date ? z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => { const d=new Date(value+'T00:00:00+08:00'); return Number.isFinite(+d)&&new Date(+d+8*3600000).toISOString().slice(0,10)===value; }, '日期无效').parse(q.date) : undefined;
+            const start = selected ? new Date(selected+'T00:00:00+08:00') : undefined;
+            const where = { userId: u.id, ...(selected ? {ts:{gte:start!,lt:new Date(+start!+86400000)}} : path.endsWith('today') ? { dayKey: day } : {}) };
             const rows = await tx.record.findMany({ where, orderBy: [{ ts: 'desc' }, { id: 'desc' }], take: limit + 1, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}) });
             const more = rows.length > limit;
             const items = rows.slice(0, limit);
-            return { items, nextCursor: more ? items[items.length - 1].id : null, count: await tx.record.count({ where }), counted: await tx.record.count({ where: { ...where, counted: true } }) };
+            const [count,counted,backfill] = await Promise.all([tx.record.count({where}),tx.record.count({where:{...where,counted:true}}),tx.record.count({where:{...where,isBackfill:true}})]);
+            return { items, nextCursor: more ? items[items.length - 1].id : null, count, counted, backfill };
         }
         let m = match(/^\/records\/([^/]+)\/reactions$/);
         if (m && method === 'GET') {
@@ -270,9 +382,14 @@ export class Api {
             const r = await tx.record.findUnique({ where: { id: uuid.parse(m[1]) } });
             if (!r || r.userId === u.id || !await this.records.canView(tx, u.id, r.userId))
                 throw notFound();
-            const data = z.union([z.object({ sticker: z.number().int().min(1).max(11) }).strict(), z.object({ text: z.string().trim().min(1).max(40) }).strict()]).parse(b);
-            if('sticker' in data&&data.sticker>8){const inv=await inventory(tx,u.id,now);ensure(inv.items.some(i=>i.id===['boss-cheer','boss-cool','boss-heart'][data.sticker-9]&&i.quantity>0),'尚未获得这张Boss贴纸');}
-            if ('text' in data) await this.wx.check(data.text, u.openid);
+            const data = reactionDto.parse(b);
+            if('sticker' in data&&data.sticker>=12){const inv=await inventory(tx,u.id,now);ensure(inv.items.some(i=>i.id==='sticker-party-pack'&&i.quantity>0),'尚未获得或贴纸包权益已撤销');}
+            if('sticker' in data&&data.sticker>8&&data.sticker<12){const inv=await inventory(tx,u.id,now);ensure(inv.items.some(i=>i.id===['boss-cheer','boss-cool','boss-heart'][data.sticker-9]&&i.quantity>0),'尚未获得这张Boss贴纸');}
+            if ('text' in data&&!noteReviewed) await this.wx.check(data.text, u.openid);
+            // The write lock serializes this check; cached idempotent requests return before dispatch.
+            const recentReplies=await tx.reaction.findMany({where:{fromUser:u.id,createdAt:{gt:new Date(+now-60000)}},select:{createdAt:true}});
+            if(recentReplies.length>=20||recentReplies.filter(x=>+x.createdAt>+now-1000).length>=2)
+                throw new BizError(429,3003,'回应太快啦，稍后再试');
             await tx.reaction.create({ data: { recordId: r.id, fromUser: u.id, toUser: r.userId, ...data, createdAt: now } });
             await this.growth.evaluate(tx, u, now);
             await this.growth.evaluate(tx, await tx.user.findUniqueOrThrow({ where: { id: r.userId } }), now);
@@ -281,8 +398,7 @@ export class Api {
         if (path === '/daily/rescue' && method === 'POST')
             return this.records.rescue(tx, u, now);
         if (path === '/daily/fortune' && method === 'GET') {
-            const i = parseInt(createHash('sha256').update(u.id + day).digest('hex').slice(0, 8), 16) % 12;
-            return { index: i, text: content.fortunes[i], canDraw: false };
+            return dailyFortune(u.id, now, config.FORTUNE_V1_ACTIVATE_AT);
         }
         if (path === '/buddies/invite' && method === 'POST') {
             const { code } = codeDto.parse(b);
@@ -334,7 +450,7 @@ export class Api {
         if (path === '/teams' && method === 'POST') {
             const data = teamDto.parse(b);
             await this.teams.capacity(tx,u.id,data.type,now);
-            await this.wx.check(data.name, u.openid);
+            if(!noteReviewed)await this.wx.check(data.name, u.openid);
             const t = await tx.team.create({ data: { ...data, ownerId: u.id, code: await this.teams.code(tx), codeExpireAt: new Date(+now + 86400000), crestSeed: Math.floor(Math.random() * 4096), createdAt: now } });
             await tx.teamMember.create({ data: { teamId: t.id, userId: u.id, type: t.type, role: 'owner', joinedAt: now } });
             return { team: t, code: t.code, codeExpireAt: t.codeExpireAt };
@@ -409,8 +525,8 @@ export class Api {
             }
             await this.teams.access(tx, id, u.id, true);
             if (!action && method === 'PATCH') {
-                const data = z.object({ name: z.string().trim().min(2).max(12).optional(), requireApproval: z.boolean().optional() }).strict().parse(b);
-                if (data.name)
+                const data = teamPatchDto.parse(b);
+                if (data.name&&!noteReviewed)
                     await this.wx.check(data.name, u.openid);
                 return tx.team.update({ where: { id }, data });
             }
@@ -468,8 +584,7 @@ export class Api {
             }
         }
         if (path === '/hall/overview' && method === 'GET') {
-            await this.hall.context(tx,u.id,now);
-            return this.teams.hall(tx, u.id, now);
+            return this.teams.hall(tx, u.id, now,hallState);
         }
         if (path === '/hall/leaderboard' && method === 'GET') return this.hall.leaderboard(tx,u.id,q,now);
         if (path === '/hall/neighbors' && method === 'GET') return this.hall.neighbors(tx,u.id,now);
@@ -477,7 +592,7 @@ export class Api {
         if(m&&method==='GET')return this.hall.publicTeam(tx,u.id,uuid.parse(m[1]),now);
         if (path === '/hall/events' && method === 'GET') {
             const after = z.coerce.number().int().min(0).parse(q.after || 0);
-            const h = await this.teams.hall(tx, u.id, now);
+            const h = await this.teams.hall(tx, u.id, now,hallState);
             return { items: h.events.filter(e => e.id > after) };
         }
         if (path === '/hall/report' && method === 'POST') return this.moderation.report(tx,u,b,now);
@@ -491,9 +606,11 @@ export class Api {
         if(path==='/ops/products'&&method==='GET'){await this.moderation.access(tx,u.id);return {items:await tx.product.findMany({orderBy:{id:'asc'}})};}
         m=path.match(/^\/ops\/products\/([^/]+)$/);if(m&&method==='PATCH'){ensure((await this.moderation.access(tx,u.id)).role==='admin','仅管理员可管理商品');const update=z.object({active:z.boolean(),priceFen:z.number().int().min(100).max(100000)}).strict().parse(b);const result=await tx.product.update({where:{id:m[1]},data:update});await tx.auditLog.create({data:{actor:u.id,action:'product.update',targetId:m[1],detail:update,createdAt:now}});return result;}
         if(path==='/ops/orders'&&method==='GET'){await this.moderation.access(tx,u.id);return {items:await tx.order.findMany({orderBy:{createdAt:'desc'},take:100}),refunds:await tx.refundRequest.findMany({orderBy:{createdAt:'desc'},take:100})};}
-        if(path==='/payments/catalog'&&method==='GET')return {enabled:paymentConfig().enabled,...await new Payments().catalog(tx)};
+        if(path==='/payments/catalog'&&method==='GET')return {enabled:paymentConfig().enabled,...await new Payments().catalog(tx,u.id,now)};
         if(path==='/payments/orders'&&method==='GET')return new Payments().list(tx,u.id);
         if(path==='/payments/orders'&&method==='POST'){const adapter=new PaymentAdapter(this.db,this.wx),cfg=adapter.ready();const order=await new Payments().create(tx,u,b,now,cfg.environment);return {orderId:order.id,parameters:await adapter.parameters(order,u.openid)};}
+        const resumeOrder=path.match(/^\/payments\/orders\/([^/]+)\/resume$/);
+        if(resumeOrder&&method==='POST'){z.object({}).strict().parse(b);const adapter=new PaymentAdapter(this.db,this.wx);adapter.ready();const order=await new Payments().resume(tx,u,uuid.parse(resumeOrder[1]),now);return {orderId:order.id,parameters:await adapter.parameters(order,u.openid)};}
         if(path==='/ops/health'&&method==='GET'){await this.moderation.access(tx,u.id);return operationalHealth(tx,now);}
         if(path==='/ops/tasks'&&method==='GET'){await this.moderation.access(tx,u.id);return {items:await tx.backgroundTask.findMany({orderBy:{updatedAt:'desc'},take:100})};}
         m=path.match(/^\/ops\/tasks\/([^/]+)\/retry$/);if(m&&method==='POST'){const role=await this.moderation.access(tx,u.id);ensure(role.role==='admin','仅管理员可以重试任务');const key=decodeURIComponent(m[1]);const task=await tx.backgroundTask.findUnique({where:{key}});ensure(task&&['failed','retry'].includes(task.status),'仅可重试失败任务');await tx.backgroundTask.update({where:{key},data:{status:'queued',attempts:0,nextRunAt:now,leaseUntil:null,error:null}});await tx.auditLog.create({data:{actor:u.id,action:'task.retry',targetId:key,detail:{kind:task.kind},createdAt:now}});return {queued:true};}
@@ -536,65 +653,7 @@ export class Api {
         if (path === '/persona/v2/result' && method === 'GET') return (await tx.personaVersion.findUnique({ where: { userId_version: { userId: u.id, version: personaV2Content.version } } }))?.result || null;
         if (path === '/persona/result' && method === 'GET')
             return (await tx.testResult.findUnique({ where: { userId: u.id } }))?.result || null;
-        if (path === '/cards' && method === 'POST') {
-            const data = z.object({ kind: z.enum(['record', 'team', 'report', 'persona', 'buddy', 'fortune', 'achievement', 'tier', 'champion', 'couple', 'personal']), id: z.string().optional(), version: z.literal('persona-12-v1').optional(), month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).strict().parse(b);
-            if (data.kind === 'couple') {const album=await this.couples.album(tx,uuid.parse(data.id),u,data.month?{month:data.month}:{},now);ensure(album.available,album.reason||'纪念册暂不可用');const scene=randomUUID().replace(/-/g,'');await tx.share.create({data:{scene,userId:u.id,kind:'test',payload:{}}});return {kind:'couple',payload:{title:'刚好，我们同频',text:`${album.month} 留下 ${album.days.length} 天共同日常，其中 ${album.syncCount} 天同频。`,caption:'只是一份日常纪念，不额外增加竞技分'},scene,code:await this.wx.acode(scene)};}
-            if (data.kind === 'buddy') {
-                const invitation = await this.social.invite(tx, u, {}, now);
-                return { kind: 'buddy', payload: { title: '一起当搭子吧', text: `${u.nickname} 给你留了一个位置。接受后才建立关系。`, caption: `有效至 ${new Date(Date.parse(invitation.expiresAt)+8*3600000).toISOString().slice(0,16).replace('T',' ')}（北京时间）` }, scene: invitation.scene, code: await this.wx.acode(invitation.scene) };
-            }
-            let payload: unknown;
-            let publicPayload: unknown = {};
-            if (data.kind === 'fortune') {
-                const index = parseInt(createHash('sha256').update(u.id + day).digest('hex').slice(0, 8), 16) % 12;
-                payload = { title: '今日吉便', text: content.fortunes[index], caption: `业务日 ${day} · 娱乐小签` };
-            } else if (data.kind === 'achievement') {
-                const medal = await tx.userAchievement.findUnique({ where: { userId_code: { userId: u.id, code: z.string().regex(/^[A-G][0-9]{2}$/).parse(data.id) } }, include: { achievement: true } });
-                ensure(medal?.unlockedAt, '先获得这枚勋章，再来留念吧');
-                payload = { title: medal.achievement.name, text: '普通的小日子，也值得一枚勋章。', caption: `获得于 ${medal.unlockedAt!.toISOString().slice(0,10)}` };
-            } else if (data.kind === 'tier') {
-                const tier = tierOf('personal', u.power);
-                ensure(tier.code > 0, '再记些日常，晋级后就能留念啦');
-                payload = { title: tier.name, text: '新的段位，稳稳到达。', caption: `当前个人战力 ${u.power} · ${day}` };
-            } else if (data.kind === 'champion') {
-                const team = await this.teams.access(tx, uuid.parse(data.id), u.id);
-                const winner = await tx.teamWeekly.findFirst({ where: { teamId: team.id, rank: 1, settled: true, points: { gt: 0 } }, orderBy: { weekKey: 'desc' } });
-                ensure(winner, '还没有已结算的冠军成绩');
-                payload = { title: '本分区周冠军', text: `${team.name} · ${winner.weekKey} 开始的竞赛周，已结算 ${Number(winner.points)} 分。`, crestSeed: team.crestSeed, caption: '依据已结算成绩，不代表实时榜单' };
-            } else if (data.kind === 'record') {
-                const r = await tx.record.findFirst({ where: { id: data.id ? uuid.parse(data.id) : undefined, userId: u.id }, orderBy: { ts: 'desc' } });
-                if (!r)
-                    throw notFound();
-                payload = { title: '今天的作品', text: r.review, shape: r.shape, stats: [visibleStreak(u, now), u.power, await tx.record.count({ where: { userId: u.id } })] };
-            }
-            else if(data.kind==='personal'){const report=await new PersonalReports().get(tx,u,uuid.parse(data.id),now);payload={title:(report.payload as {title:string}).title,report:report.payload};}
-            else if (data.kind === 'team' || data.kind === 'report') {
-                const team = await this.teams.access(tx, uuid.parse(data.id), u.id);
-                if (data.kind === 'team') {
-                    payload = { title: team.name, text: '我们队，今天也在。', crestSeed: team.crestSeed, stats: [Number(team.seasonPoints)] };
-                    publicPayload = { code: team.code };
-                }
-                else {
-                    const report = await this.growth.report(tx, team.id, now);
-                    ensure(report, '周日20点后再来看看');
-                    payload = { title: '本周战报', text: JSON.stringify(report), report };
-                }
-            }
-            else {
-                const r = data.version ? await tx.personaVersion.findUnique({ where: { userId_version: { userId: u.id, version: data.version } } }) : await tx.testResult.findUnique({ where: { userId: u.id } });
-                if (!r)
-                    throw notFound();
-                payload = { title: (r.result as {
-                        typeName: string;
-                    }).typeName, text: (r.result as {
-                        tagline: string;
-                    }).tagline, result: r.result };
-            }
-            const scene = randomUUID().replace(/-/g, '');
-            await tx.share.create({ data: { scene, userId: u.id, kind: data.kind === 'team' ? 'team' : 'test', payload: json(publicPayload) } });
-            const code = await this.wx.acode(scene);
-            return { kind: data.kind, payload, scene, code, appearance:await appearance(tx,u.id,now) };
-        }
+        if (path === '/cards' && method === 'POST') return new Cards(this.couples,this.social,this.teams,this.growth).create(tx,u,b,now);
         if (path === '/share/track' && method === 'POST') {
             const data = z.object({ scene: z.string().max(32), action: z.enum(['expose', 'open', 'test_done', 'join', 'card_save', 'card_gen']) }).strict().parse(b);
             if (!await tx.share.findUnique({ where: { scene: data.scene } }))
@@ -604,13 +663,13 @@ export class Api {
         }
         if (path === '/notify/history' && method === 'GET') return this.notify.history(tx, u.id);
         if (path === '/notify/revoke' && method === 'POST') {
-            const template = z.enum(['daily_remind', 'weekly_report', 'rank_up', 'last_one']).parse(b.template);
+            const template = z.enum(['daily_remind', 'weekly_report', 'rank_up', 'last_one', 'team_chat', 'direct_chat']).parse(b.template);
             return this.notify.revoke(tx, u.id, template, now);
         }
         if (path === '/notify/templates' && method === 'GET')
             return this.notify.list();
         if (path === '/notify/grant' && method === 'POST') {
-            const template = z.enum(['daily_remind', 'weekly_report', 'rank_up', 'last_one']).parse(b.template);
+            const template = z.enum(['daily_remind', 'weekly_report', 'rank_up', 'last_one', 'team_chat', 'direct_chat']).parse(b.template);
             return this.notify.grant(tx, u.id, template, now);
         }
         if (path === '/notify/prefs' && method === 'PATCH') {

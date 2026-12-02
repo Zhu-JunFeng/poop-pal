@@ -1,0 +1,12 @@
+// Layer only this task's native changes onto the last uploaded client.
+import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';
+const base='output/miniapp-today-release',out='output/miniapp-social-polish';
+const previous=JSON.parse(fs.readFileSync(base+'/release.json'));assert.equal(previous.version,'1.0.12');
+fs.mkdirSync(out,{recursive:true});fs.cpSync(base+'/miniapp',out+'/miniapp',{recursive:true});fs.copyFileSync(base+'/project.config.json',out+'/project.config.json');
+const changed=['pages/me/index.wxml','pages/me/index.wxss','pages/buddies/index.wxml','pages/buddies/index.wxss','pages/buddies/index.js','pages/team/index.wxml','pages/team/index.wxss','pages/team/index.js','pages/test/index.wxml','pages/persona/index.wxml','utils/replies.js','utils/chat-unread.js','utils/chat-summary.js','shared/ui-actions.js','assets/ui/gear.svg','assets/ui/dark/gear.svg'];
+for(const file of changed)fs.copyFileSync('apps/miniapp/'+file,out+'/miniapp/'+file);
+for(const file of ['config.js','utils/payment.js','utils/request.js','pages/shop/index.js','pages/shop/index.wxml'])assert(fs.readFileSync(base+'/miniapp/'+file).equals(fs.readFileSync(out+'/miniapp/'+file)),'Payment baseline changed: '+file);
+const root=path.resolve(out+'/miniapp');const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):[path.join(d,e.name)]);const files=walk(root);const templates=files.filter(f=>f.endsWith('.wxml')).map(f=>path.relative(root,f));
+const result=spawnSync('/Applications/wechatwebdevtools.app/Contents/Resources/app.asar.unpacked/node_modules/wcc-exec/wcc',['-o',path.resolve(out+'/templates.js'),...templates],{cwd:root,encoding:'utf8'});assert.equal(result.status,0,result.stderr);
+const manifest={version:'1.0.13',base:previous.version,appid:previous.appid,status:'prepared_not_uploaded',builtAt:new Date().toISOString(),paymentConfiguration:'unchanged from 1.0.12 sandbox',requires:'Deploy repeat-reaction migration and backend before enabling repeated replies',changed,templates:templates.length,files:files.map(f=>({path:path.relative(root,f),sha256:crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')}))};
+fs.writeFileSync(out+'/release.json',JSON.stringify(manifest,null,2));console.log(JSON.stringify({version:manifest.version,status:manifest.status,changed:changed.length,templates:templates.length}));

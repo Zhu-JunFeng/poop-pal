@@ -2,3 +2,29 @@
 .reward-crest{border:4rpx solid var(--c-primary);border-radius:32rpx;padding:8rpx;}
 
 .club-banner.decor-picnic{background-color:var(--c-decor-picnic);background-image:linear-gradient(90deg,var(--c-decor-grid) 50%,transparent 50%),linear-gradient(var(--c-decor-grid) 50%,transparent 50%);background-size:32px 32px}.club-banner.decor-party{background-color:var(--c-decor-party);border-top:12px dashed var(--c-decor-flag)}
+
+.club-banner.decor-paid-party{background:var(--c-decor-party);border:3px dashed var(--c-decor-flag)}.club-identity.crest-pastel{background:var(--c-blue);border-radius:16px;padding:12rpx}
+
+/* Stable native widths: reactions live beneath the name, never beside it. */
+.members{background:var(--c-member-surface);border-radius:16px;padding:0 14px;margin-top:12px}
+.member{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:start;gap:12px;padding:16px 0}
+.member:last-child{border-bottom:0}.member .avatar{width:44px;height:44px;background:var(--c-blue)}
+.member-info{min-width:0}.member-heading{display:flex;align-items:start;gap:6px;min-width:0}
+.member-name{font-size:15px;font-weight:750;line-height:1.45;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-all}
+.owner-label{flex-shrink:0;white-space:nowrap;background:var(--c-primary-soft);color:var(--c-gold);padding:2px 6px;border-radius:6px;margin-top:2px;font-size:10px}
+.member-status{margin-top:4px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.member-actions{margin-top:8px}.member-actions .react-button:not([size='mini']){width:auto;display:inline-flex;min-height:44px;padding:0 12px}
+.member>.member-more:not([size='mini']){width:44px;min-width:44px;height:44px;min-height:44px;margin:0;padding:0;justify-content:center;grid-column:3}
+.team-switch{flex-wrap:wrap;gap:8px;margin:12px 0}.team-switch>button:not([size='mini']){width:auto;max-width:100%;min-width:0;flex:0 1 auto}
+.squad-heading{align-items:center;flex-wrap:wrap;gap:6px}.squad-heading .caption{font-size:12px}
+.club-identity{min-width:0}.club-identity .mini-label{letter-spacing:0;line-height:1.5}.club-banner>.title{font-size:24px;max-width:72%;word-break:break-all}
+.team-actions{flex-wrap:wrap}.team-actions>button:not([size='mini']){width:auto;flex:1 1 130px}
+
+/* Private conversation action stays beside the member identity. */
+.member{grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px}.member-actions{margin-top:0;grid-column:3;grid-row:auto}.member>.member-more:not([size='mini']){grid-column:3;justify-self:end}.member-actions .action-icon{width:18px;height:18px}
+
+/* Compact conversation control; badge never consumes the name column. */
+.member-actions .member-chat:not([size="mini"]){position:relative;display:flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;margin:0;border:0;border-radius:14px;background:var(--c-primary-soft);box-shadow:none;line-height:normal;overflow:visible}
+.member-chat::after{border:0}.member-actions .member-chat .action-icon{width:22px;height:22px;margin:0;flex-shrink:0}.member-chat .chat-badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:18px;padding:0 4px;line-height:18px;border-radius:10px;background:var(--c-tomato);color:var(--c-paper);font-size:10px;text-align:center}.member>.member-more{grid-row:2}
+
+.club-heading{padding-right:40px;gap:8px;align-items:center}.club-heading .club-identity{flex:1}.club-heading>button{flex-shrink:0}.club-banner .team-manage:not([size="mini"]){position:absolute;top:10px;right:8px;width:44px;height:44px;min-height:44px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;background:transparent;border:0;box-shadow:none}.team-manage image{width:22px;height:22px}.team-manage::after,.team-chat-summary::after{border:0}.club-banner .team-chat-summary:not([size="mini"]){position:relative;z-index:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left;line-height:1.5;font-size:12px;color:var(--c-muted);background:transparent;box-shadow:none;border:0;width:72%;min-height:44px;padding:8px 0;margin:8px 0 0;word-break:break-all}

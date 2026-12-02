@@ -1,0 +1,9 @@
+[Unit]
+Description=Tongtong PostgreSQL backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/tongtong/current/deploy/server-control.sh backup
+UMask=0077

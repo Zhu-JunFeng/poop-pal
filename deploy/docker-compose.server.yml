@@ -1,0 +1,68 @@
+name: tongtong-server
+x-logging: &logging
+  driver: json-file
+  options: {max-size: '10m', max-file: '3'}
+x-app: &app
+  image: ${TONGTONG_IMAGE:?Set the tested image tag}
+  env_file:
+    - /opt/tongtong/shared/app.env
+    - /opt/tongtong/shared/wechat.env
+  user: '1000:1000'
+  read_only: true
+  tmpfs: ['/tmp:size=64m,mode=1777']
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  logging: *logging
+  mem_limit: 640m
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    env_file: /opt/tongtong/shared/postgres.env
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    restart: unless-stopped
+    mem_limit: 384m
+    logging: *logging
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tongtong -d tongtong']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: ${REDIS_IMAGE:-redis:7-alpine}
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '96mb', '--maxmemory-policy', 'noeviction']
+    volumes: ['redisdata:/data']
+    restart: unless-stopped
+    mem_limit: 160m
+    logging: *logging
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *app
+    profiles: [tools]
+    command: ['sh', '-ec', 'node apps/api/node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma && node apps/api/node_modules/tsx/dist/cli.mjs apps/api/prisma/seed.ts']
+  api:
+    <<: *app
+    profiles: [app]
+    command: ['node', 'apps/api/dist/src/main.js']
+    environment:
+      APP_ENV: prod
+      WX_MOCK: 'false'
+      LISTEN_HOST: 0.0.0.0
+      PORT: 3100
+    ports: ['127.0.0.1:3100:3100']
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:3100/health").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))']
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+volumes:
+  pgdata:
+  redisdata:

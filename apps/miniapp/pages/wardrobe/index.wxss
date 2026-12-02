@@ -1,1 +1,3 @@
-.wardrobe-grid{display:grid;grid-template-columns:1fr 1fr;gap:20rpx}.reward-item{min-width:0;padding:24rpx}.swatch{height:90rpx;border-radius:28rpx;display:flex;align-items:center;justify-content:center;color:var(--c-ink);margin-bottom:18rpx}.preview{text-align:center;border:6rpx solid}.preview image{width:240rpx;height:240rpx}.reward-item .brand{font-size:30rpx}.reward-item button{width:100%}
+.wardrobe-grid{display:grid;grid-template-columns:1fr 1fr;gap:20rpx}.reward-item{min-width:0;padding:24rpx}.swatch{height:90rpx;border-radius:28rpx;display:flex;align-items:center;justify-content:center;color:var(--c-on-swatch);margin-bottom:18rpx}.preview{text-align:center;border:6rpx solid}.preview image{width:240rpx;height:240rpx}.reward-item .brand{font-size:30rpx}.reward-item button{width:100%}
+
+.wardrobe-picker{display:flex;align-items:center;gap:12px}.wardrobe-picker>view{flex:1;min-width:0;overflow-wrap:anywhere}.screen .reward-item>button.ui-action{margin-top:10px}

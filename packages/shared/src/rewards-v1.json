@@ -185,6 +185,40 @@
       "color": "#F3B8C7",
       "redeem": "theme-ticket",
       "source": "队长用卡面主题券兑换"
+    },
+    {
+      "id": "sticker-party-pack",
+      "name": "派对小表情",
+      "slot": "pack",
+      "source": "贴纸包购买，8枚原创表情"
+    },
+    {
+      "id": "report-journal",
+      "name": "小日子手账",
+      "slot": "report",
+      "color": "#DDE6BD",
+      "source": "周报版式购买"
+    },
+    {
+      "id": "theme-first",
+      "name": "第一次的小庆祝",
+      "slot": "card",
+      "color": "#F6D5A0",
+      "source": "首单卡面，每人限购一次"
+    },
+    {
+      "id": "crest-pastel",
+      "name": "奶油队徽",
+      "slot": "crest",
+      "color": "#C2DDE8",
+      "source": "队伍专属购买，随队伍保留"
+    },
+    {
+      "id": "decor-paid-party",
+      "name": "我们的派对小屋",
+      "slot": "decor",
+      "color": "#F3B8C7",
+      "source": "队伍专属购买，随队伍保留"
     }
   ]
 }

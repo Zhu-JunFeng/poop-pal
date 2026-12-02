@@ -24,3 +24,10 @@ function personaV2(answers) {
 }
 module.exports.personaV2=personaV2;
 module.exports.personaV2Content=personaV2Content;
+
+module.exports.homeCopy=require('./home-copy-v2');
+
+const SHAPE_VARIANTS = require('./shape-variants-v1').items;
+function shapeLook(shape, variant) { return SHAPE_VARIANTS.find(v => v.id === variant && v.shape === shape) || SHAPES[shape - 1] || SHAPES[6]; }
+module.exports.SHAPE_VARIANTS = SHAPE_VARIANTS;
+module.exports.shapeLook = shapeLook;

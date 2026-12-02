@@ -1,5 +1,9 @@
+import {DirectChat} from './direct-chat';
+import {TeamChat} from './team-chat';
+import {MaintenanceDetails} from './maintenance-details';
+import {SettlementRunner} from './settlement-runner';
 import {operationalHealth} from './monitoring';
-import { reviewRisks } from './risk';
+import {RiskRunner} from './risk-runner';
 import { Injectable } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { Lease } from './lease';
@@ -11,7 +15,7 @@ import { Notify } from './notify';
 import { Db } from './db';
 import { Teams } from './teams';
 import { Growth } from './growth';
-import { dayKeyOf, addDays, dayStart, reportWindow, weekKeyOf } from './domain';
+import { dayKeyOf, dayStart } from './domain';
 @Injectable()
 export class Jobs {
     constructor(private db: Db, private teams: Teams, private growth: Growth, private notify: Notify, private wx:Wechat) { }
@@ -25,61 +29,48 @@ export class Jobs {
             const tasks=new Tasks(this.db);
             await tasks.run('maintenance','maintenance',async check=>{
             const day = dayKeyOf(now);
+            const checkOwnership=()=>{lease.assert();check();};
+            let settlementComplete = false;
+            try {
+                settlementComplete = await new SettlementRunner(this.db,this.teams).run(now,checkOwnership);
+            } catch (error) {
+                checkOwnership();
+                console.error(JSON.stringify({module:'jobs.settlement',day,error:error instanceof Error?error.name:'unknown'}));
+            }
+            // Bound cleanup work before taking the mutation barrier; recheck expiry in the transaction.
+            const expiredExports=await this.db.dataExport.findMany({where:{expiresAt:{lte:now}},select:{id:true},take:100});
+            const expiredKeys=await this.db.idempotency.findMany({where:{expiresAt:{lt:now}},select:{key:true},take:100});
+            const deletedUsers=await this.db.user.findMany({where:{deletedAt:{lt:new Date(+now-7*86400000)},NOT:{openid:{startsWith:'deleted:'}}},select:{id:true},take:100});
             await this.db.$transaction(async (tx) => {
                 await tx.$executeRaw `SELECT pg_advisory_xact_lock(734822)`;
-                const oldest = await tx.record.findFirst({ where: { counted: true }, orderBy: { ts: 'asc' } });
-                if (oldest && +now >= +dayStart(day) + 600000) {
-                    for (let d = oldest.dayKey; d < day; d = addDays(d, 1)) {
-                        lease.assert();
-                        const key = `settle:${d}`;
-                        if (await tx.jobRun.findUnique({ where: { key } }))
-                            continue;
-                        await this.teams.settle(tx, d, now);
-                        await tx.jobRun.create({ data: { key } });
-                        if (weekKeyOf(addDays(d, 1)) === addDays(d, 1))
-                            await this.teams.weekly(tx, weekKeyOf(d), now);
-                    }
-                }
+                checkOwnership();
                 await this.teams.closeBosses(tx,now);
-                if (+now >= +dayStart(day) + 1800000) await this.teams.rollover(tx, now);
-                const riskKey='risk-hour:'+Math.floor(+now/3600000);
-                if(!await tx.jobRun.findUnique({where:{key:riskKey}})){await reviewRisks(tx,now);await tx.jobRun.create({data:{key:riskKey}});}
-                const w = reportWindow(now);
-                for (const t of await tx.team.findMany({ where: { disbandedAt: null, createdAt: { lt: w.end } } }))
-                    await this.growth.report(tx, t.id, now);
-                await this.teams.snapshot(tx, now);
-                const local = new Date(+now + 8 * 3600000);
-                if (local.getUTCHours() === 21) {
-                    for (const u of await tx.user.findMany({ where: { deletedAt: null } })) {
-                        const s = u.settings as Record<string, unknown>;
-                        if (!await tx.record.count({ where: { userId: u.id, dayKey: day, counted: true } }))
-                            await this.notify.queue(tx, u, 'daily_remind', `daily:${u.id}:${day}`, now);
-                        if (local.getUTCDay() === 0 && await tx.teamMember.count({ where: { userId: u.id, leftAt: null } }))
-                            await this.notify.queue(tx, u, 'weekly_report', `report:${u.id}:${w.key}`, now);
-                        if (s.lastOneNotify) {
-                            for (const t of await this.teams.active(tx, u.id)) {
-                                const ms = await tx.teamMember.findMany({ where: { teamId: t.id, leftAt: null } });
-                                const done = await tx.record.findMany({ where: { userId: { in: ms.map(m => m.userId) }, dayKey: day, counted: true }, select: { userId: true }, distinct: ['userId'] });
-                                if (ms.length >= 2 && done.length === ms.length - 1 && !done.some(r => r.userId === u.id))
-                                    await this.notify.queue(tx, u, 'last_one', `last:${u.id}:${weekKeyOf(day)}`, now);
-                            }
-                        }
-                    }
-                }
-                check();
-                await tx.dataExport.deleteMany({ where: { expiresAt: { lte: now } } });
-                await tx.idempotency.deleteMany({ where: { expiresAt: { lt: now } } });
+                await new TeamChat().maintenance(tx,this.notify,now);
+                await new DirectChat().maintenance(tx,this.notify,now);
+                if (settlementComplete && +now >= +dayStart(day) + 1800000) await this.teams.rollover(tx, now);
+                checkOwnership();
+                if(expiredExports.length)await tx.dataExport.deleteMany({ where: { id:{in:expiredExports.map(r=>r.id)},expiresAt: { lte: now } } });
+                if(expiredKeys.length)await tx.idempotency.deleteMany({ where: { key:{in:expiredKeys.map(r=>r.key)},expiresAt: { lt: now } } });
                 // Remove direct identifiers after the seven-day tombstone period. Tokens remain revoked.
-                for (const u of await tx.user.findMany({ where: { deletedAt: { lt: new Date(+now - 7 * 86400000) } } })) {
+                for (const u of await tx.user.findMany({ where: { id:{in:deletedUsers.map(r=>r.id)},deletedAt: { lt: new Date(+now - 7 * 86400000) } } })) {
                     if (u.openid.startsWith('deleted:'))
                         continue;
                     await tx.user.update({ where: { id: u.id }, data: { openid: `deleted:${u.id}`, inviteCode: `deleted:${u.id}`, birthday: null } });
                 }
+                checkOwnership();
             }, { timeout: 45000, maxWait: 5000 });
-            lease.assert();
+            const details=new MaintenanceDetails(this.db,this.teams,this.growth,this.notify);
+            await new RiskRunner(this.db).run(now,checkOwnership);
+            await details.snapshots(now,checkOwnership);
+            await details.reports(now,checkOwnership);
+            await details.reminders(now,checkOwnership);
+            checkOwnership();
             await this.teams.syncRedis();
             for (const n of await this.db.notification.findMany({ where: { status: 'queued' }, take: 100 })) {
-                lease.assert();
+                checkOwnership();
+                const chatPayload=n.payload as {chatId?:string;teamId?:string;memberId?:string;episode?:number};
+                if(n.template==='team_chat'&&!await new TeamChat().eligible(this.db,n.userId,chatPayload.memberId||'',chatPayload.episode||0,now)){await this.db.notification.update({where:{id:n.id},data:{status:'cancelled'}});continue;}
+                if(n.template==='direct_chat'&&!await new DirectChat().eligible(this.db,n.userId,chatPayload.chatId||'',chatPayload.episode||0,now)){await this.db.notification.update({where:{id:n.id},data:{status:'cancelled'}});continue;}
                 const claimed = await this.db.notification.updateMany({ where: { id: n.id, status: 'queued' }, data: { status: 'unknown' } });
                 if (!claimed.count)
                     continue;
@@ -91,7 +82,7 @@ export class Jobs {
                 try {
                     const status = await this.notify.send(u.openid, n.template, (n.payload as {
                         text: string;
-                    }).text);
+                    }).text,chatPayload.teamId,chatPayload.chatId);
                     await this.db.notification.update({ where: { id: n.id }, data: { status } });
                 }
                 catch { /* Unknown delivery is never retried automatically. */ }

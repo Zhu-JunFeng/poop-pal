@@ -13,3 +13,5 @@ for(const hat of ['', 'hat-beret','hat-flower'])for(const skin of ['', 'skin-pin
 }
 
 for(const [i,pose] of ['cheer','cool','heart'].entries())fs.copyFileSync(new URL(pose+'.svg',root),new URL('../stickers/'+(i+9)+'.svg',root));
+
+for(const [i,pose] of ['hello','cheer','smug','sleep','buddy','wonder','cool','heart'].entries())fs.copyFileSync(new URL('hat-'+(i%2?'flower':'beret')+'-skin-'+(i%2?'cream':'pink')+'-'+pose+'.svg',root),new URL('../stickers/'+(i+12)+'.svg',root));

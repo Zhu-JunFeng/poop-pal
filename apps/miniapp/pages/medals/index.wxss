@@ -1,1 +1,5 @@
 .medals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28rpx 12rpx}.medal{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:12px;gap:8rpx}.medal image{width:60px;height:60px;max-width:100%}.locked image{opacity:.4;filter:grayscale(1)}
+.medal{min-width:44px;min-height:44px}.medal text{overflow-wrap:anywhere}
+.medal-overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;background:var(--c-overlay)}
+.medal-sheet{width:100%;box-sizing:border-box;max-height:80vh;overflow-y:auto;background:var(--c-paper);border-radius:22px 22px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
+.medal-detail-art{width:72px;height:72px;display:block;margin-bottom:12px}.medal-sheet .row{align-items:start;margin-bottom:12px}.medal-sheet .title{flex:1;min-width:0;font-size:24px}.medal-sheet>.ui-action{margin-top:16px}.medal-sheet .caption{margin-top:8px}

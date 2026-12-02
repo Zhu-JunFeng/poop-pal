@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {checkRelease} from './release-check.mjs';
+const env={APP_ENV:'prod',WX_MOCK:'false',WX_APPID:'wx1a2269f86744bbdf',WX_SECRET:'secret-fixture-value',JWT_SECRET:'a'.repeat(40),DATABASE_URL:'postgresql://user:private-password@db/isolated',REDIS_URL:'redis://:redis-password@redis:6379',PAYMENT_ENABLED:'false',WX_NOTIFY_TEMPLATES:'{}'};
+const project={appid:env.WX_APPID,setting:{urlCheck:true}},miniapp={local:false,apiBase:'https://example.invalid/api/v1'};
+test('valid static configuration never claims external or release acceptance',()=>{const report=checkRelease(env,project,miniapp);assert.equal(report.staticPassed,true);assert.equal(report.releaseReady,false);assert(report.manual.every(item=>item.status==='pending'));});
+test('local adapters, HTTP endpoint, weak JWT and AppID mismatch block release',()=>{const report=checkRelease({...env,APP_ENV:'local',WX_MOCK:'true',JWT_SECRET:'local-only-replace-with-at-least-32-characters'}, {...project,appid:'wrong',setting:{urlCheck:false}},{local:true,apiBase:'http://127.0.0.1:3100/api/v1'});assert.equal(report.staticPassed,false);assert.equal(report.checks.filter(item=>item.status==='blocked').length,7);});
+test('payment configuration is checked only when enabled',()=>{const report=checkRelease({...env,PAYMENT_ENABLED:'true',WX_PAY_ENV:'1'},project,miniapp);assert.equal(report.staticPassed,false);assert(report.checks.filter(item=>item.id.startsWith('payment')).every(item=>item.status==='blocked'));});
+test('invalid subscription values fail without leaking credentials or URLs',()=>{const report=checkRelease({...env,WX_NOTIFY_TEMPLATES:'not-json'},project,miniapp),serialized=JSON.stringify(report);assert.equal(report.staticPassed,false);for(const secret of [env.WX_SECRET,env.JWT_SECRET,'private-password','redis-password','example.invalid'])assert(!serialized.includes(secret));});

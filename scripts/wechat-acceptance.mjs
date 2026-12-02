@@ -3,9 +3,9 @@ import automator from 'miniprogram-automator';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
-const output='docs/implementation/native-ui';
+const output=(process.env.TEST_EVIDENCE_DIR||'docs/implementation/native-ui');
 await fs.mkdir(output,{recursive:true});
-const mp=await automator.connect({wsEndpoint:'ws://127.0.0.1:9421'});
+const mp=await automator.connect({wsEndpoint:process.env.TEST_WECHAT_WS||'ws://127.0.0.1:9421'});
 const checks=[]; const mocks=[];const account='sim_'+randomUUID().slice(0,8);
 async function until(fn,label){const end=Date.now()+20000;while(Date.now()<end){if(await fn())return;await new Promise(r=>setTimeout(r,150));}throw Error('Timed out: '+label);}
 async function ready(p){await until(async()=> (await p.data('loading')) === false,'page load');assert.equal(await p.data('error'),'');return p;}
@@ -25,7 +25,7 @@ try {
  await (await sheet.$('[data-id="6"]')).tap();await (await sheet.$('.sheet-footer .primary')).tap();p=await pageAt('pages/result/index');assert.equal(await p.data('result.record.shape'),6);assert.equal(typeof await p.data('result.record.durationS'),'number');checks.push('seven choices and real timed record save');await shot('result-native');
  await (await p.$('.stack .primary')).tap();p=await pageAt('pages/card/index');await until(async()=>!!await p.data('file')||!!await p.data('error'),'card image');assert.equal(await p.data('error'),'');assert(await p.data('file'));checks.push('native Canvas record image');await shot('card-native');
  
- await mp.mockWxMethod('saveImageToPhotosAlbum',options=>options.fail({errMsg:'saveImageToPhotosAlbum:fail auth deny'}));mocks.push('saveImageToPhotosAlbum');
+ await mp.mockWxMethod('saveImageToPhotosAlbum',{errMsg:'saveImageToPhotosAlbum:fail auth deny'});mocks.push('saveImageToPhotosAlbum');
  await mp.mockWxMethod('previewImage',options=>{getApp().globalData.__previewSeen=options.urls;options.success&&options.success({});});mocks.push('previewImage');
  await mp.evaluate(()=>{getApp().globalData.offline=true;getCurrentPages().slice(-1)[0].setData({offline:true});});
  await (await p.$('.primary')).tap();await until(async()=>!!await mp.evaluate(()=>getApp().globalData.__previewSeen),'failed save preview');checks.push('offline save failure opens preview (mocked device API)');
@@ -47,7 +47,7 @@ try {
  p=await ready(await mp.navigateTo('/pages/settings/index'));await (await p.$('[data-format="json"]')).tap();await until(async()=>!!await p.data('exportFile'),'raw export file');
  const exported=await mp.evaluate(()=>JSON.parse(wx.getFileSystemManager().readFileSync(getCurrentPages().slice(-1)[0].data.exportFile,'utf8')));assert.equal(exported.records.length,1);assert.equal(exported.records[0].shape,6);checks.push('native JSON export download');await shot('export-native');
  const token=await mp.evaluate(()=>wx.getStorageSync('token'));
- async function localApi(path,body,bearer=token){const r=await fetch('http://127.0.0.1:3100/api/v1'+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+bearer,'Idempotency-Key':randomUUID()},body:JSON.stringify(body)});const data=await r.json();assert.equal(r.status,200,path+': '+data.message);return data.data;}
+ async function localApi(path,body,bearer=token){const r=await fetch((process.env.TEST_API_BASE||'http://127.0.0.1:3100/api/v1')+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+bearer,'Idempotency-Key':randomUUID()},body:JSON.stringify(body)});const data=await r.json();assert.equal(r.status,200,path+': '+data.message);return data.data;}
  const friend=await localApi('/auth/login',{code:'local:'+account+'_friend'},'');await localApi('/teams/join',{code:team.code},friend.token);const friendRecord=await localApi('/records',{shape:5},friend.token);
  p=await ready(await mp.switchTab('/pages/team/index'));await mp.evaluate(id=>getCurrentPages().slice(-1)[0].openReactions({currentTarget:{dataset:{id}}}),friendRecord.record.id);await until(async()=>!!await p.$('.reaction-sheet input'),'text reply input');
  const gridWidth=Number((await (await p.$('.reaction-grid')).size()).width);for(const button of await p.$$('.reaction-grid button'))assert(Number((await button.size()).width)<=gridWidth/4);

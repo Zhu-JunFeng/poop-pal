@@ -26,7 +26,10 @@
     "pages/personal-report/index",
     "pages/shop/index",
     "pages/ops-commerce/index",
-    "pages/ops-tasks/index"
+    "pages/ops-tasks/index",
+    "pages/login/index",
+    "pages/team-chat/index",
+    "pages/direct-chat/index"
   ],
   "window": {
     "navigationBarTitleText": "通通派对",
@@ -61,7 +64,8 @@
     "svg-icon": "/components/svg-icon/index",
     "status-view": "/components/status-view/index",
     "record-sheet": "/components/record-sheet/index",
-    "team-crest": "/components/crest/index"
+    "team-crest": "/components/crest/index",
+    "ui-dialog": "/components/ui-dialog/index"
   },
   "style": "v2",
   "lazyCodeLoading": "requiredComponents"

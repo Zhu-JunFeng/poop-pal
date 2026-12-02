@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {Db} from '../src/db';
+import {Payments,PaymentReceipt} from '../src/payments';
+import {appearance,equip} from '../src/rewards';
+
+export async function teamCommerce(db:Db,now:Date,run:string){
+ const payments=new Payments();
+ const buyer=await db.user.create({data:{openid:'team-buyer:'+run,inviteCode:'tb'+run}});
+ const successor=await db.user.create({data:{openid:'team-successor:'+run,inviteCode:'ts'+run}});
+ const team=await db.team.create({data:{name:'商品测试队',type:'pal',ownerId:buyer.id,code:'tc'+run,codeExpireAt:now,crestSeed:1}});
+ const other=await db.team.create({data:{name:'其他测试队',type:'pal',ownerId:successor.id,code:'to'+run,codeExpireAt:now,crestSeed:2}});
+ await assert.rejects(db.$transaction(tx=>payments.create(tx,buyer,{productId:'crest_pack_01'},now,1)));
+ await assert.rejects(db.$transaction(tx=>payments.create(tx,successor,{productId:'crest_pack_01',teamId:team.id},now,1)));
+ await assert.rejects(db.$transaction(tx=>payments.create(tx,buyer,{productId:'skin_char_01',teamId:team.id},now,1)));
+ const order=await db.$transaction(tx=>payments.create(tx,buyer,{productId:'crest_pack_01',teamId:team.id},now,1));
+ await db.team.update({where:{id:team.id},data:{ownerId:successor.id}});
+ await assert.rejects(db.$transaction(tx=>payments.create(tx,successor,{productId:'crest_pack_01',teamId:team.id},now,1)),/待处理订单/);
+ await assert.rejects(db.$transaction(tx=>payments.resume(tx,buyer,order.id,now)),/队伍归属已变化/);
+ await db.team.update({where:{id:team.id},data:{ownerId:buyer.id}});
+ const receipt:PaymentReceipt={outTradeNo:order.outTradeNo,platformId:'team-platform:'+run,amountFen:600,environment:1,status:'paid',paidAt:now,eventKey:'team-paid:'+run,source:'query'};
+ await Promise.all([0,1].map(()=>db.$transaction(tx=>payments.receipt(tx,receipt,now),{timeout:20000})));
+ assert.equal(await db.teamEntitlement.count({where:{teamId:team.id}}),1);
+ assert.equal(await db.rewardGrant.count({where:{userId:buyer.id,itemId:'crest-pastel'}}),0);
+ await db.$transaction(tx=>equip(tx,buyer.id,{slot:'crest',itemId:'crest-pastel',teamId:team.id},now));
+ assert.equal((await db.$transaction(tx=>appearance(tx,buyer.id,now,team.id))).crest,'crest-pastel');
+ await assert.rejects(db.$transaction(tx=>equip(tx,successor.id,{slot:'crest',itemId:'crest-pastel',teamId:other.id},now)));
+ await assert.rejects(db.$transaction(tx=>payments.create(tx,buyer,{productId:'crest_pack_01',teamId:team.id},now,1)));
+ await db.team.update({where:{id:team.id},data:{ownerId:successor.id}});
+ await db.$transaction(tx=>equip(tx,successor.id,{slot:'crest',itemId:'crest-pastel',teamId:team.id},now));
+ await assert.rejects(db.$transaction(tx=>equip(tx,buyer.id,{slot:'crest',itemId:'crest-pastel',teamId:team.id},now)));
+ await db.user.update({where:{id:buyer.id},data:{deletedAt:now}});
+ await db.$transaction(tx=>payments.receipt(tx,{...receipt,eventKey:'team-late:'+run},now));
+ assert.equal((await db.order.findUniqueOrThrow({where:{id:order.id}})).status,'delivered');
+ assert.equal((await db.$transaction(tx=>appearance(tx,successor.id,now,team.id))).crest,'crest-pastel');
+ await db.$transaction(tx=>payments.receipt(tx,{...receipt,status:'refunded',eventKey:'team-refund:'+run,refundId:'team-refund:'+run},now));
+ assert.equal((await db.$transaction(tx=>appearance(tx,successor.id,now,team.id))).crest,undefined);
+ await assert.rejects(db.$transaction(tx=>equip(tx,successor.id,{slot:'crest',itemId:'crest-pastel',teamId:team.id},now)));
+ const pending=await db.$transaction(tx=>payments.create(tx,successor,{productId:'toilet_skin_01',teamId:other.id},now,1));
+ await db.team.update({where:{id:other.id},data:{disbandedAt:now}});
+ const reviewed=await db.$transaction(tx=>payments.receipt(tx,{...receipt,outTradeNo:pending.outTradeNo,platformId:'disbanded:'+run,amountFen:1800,eventKey:'disbanded:'+run},now));
+ assert.equal(reviewed.status,'paid_review');
+ assert.equal(await db.teamEntitlement.count({where:{teamId:other.id}}),0);
+ return 18;
+}

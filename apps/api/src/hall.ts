@@ -10,10 +10,11 @@ type Row={id:string;name:string;crestSeed:number;points:number;rank:number;tier:
 export class Hall {
  constructor(private teams:Teams){}
  async context(tx:Tx,userId:string,now:Date){
-  await this.teams.snapshot(tx,now);const mine=await this.teams.active(tx,userId);const team=mine.find(t=>t.type==='pal')||mine[0];
-  let snapshot=team?.shardId?await tx.hallSnapshot.findUnique({where:{scope:team.shardId}}):null;
-  if(team?.shardId&&!team.suspect&&!(snapshot?.payload as {rows:Row[]}|undefined)?.rows.some(r=>r.id===team.id)){await this.teams.snapshot(tx,now,true);snapshot=await tx.hallSnapshot.findUnique({where:{scope:team.shardId}});}
-  const rows=snapshot?(snapshot.payload as {rows:Row[]}).rows:[];
+  const mine=await this.teams.active(tx,userId);const team=mine.find(t=>t.type==='pal')||mine[0];
+  const snapshot=team?.shardId?await tx.hallSnapshot.findUnique({where:{scope:team.shardId}}):null;
+  const visible=team?.shardId?await tx.team.findMany({where:{shardId:team.shardId,disbandedAt:null,suspect:false},select:{id:true}}):[];
+  const allowed=new Set(visible.map(t=>t.id));
+  const rows=snapshot?(snapshot.payload as {rows:Row[]}).rows.filter(r=>allowed.has(r.id)):[];
   const stamp=snapshot?`${snapshot.createdAt.toISOString()}:${createHash('sha256').update(JSON.stringify(rows)).digest('hex').slice(0,16)}`:'';
   return {team,rows,stamp,updatedAt:snapshot?.createdAt||null};
  }

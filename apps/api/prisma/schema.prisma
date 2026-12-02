@@ -54,6 +54,8 @@ model Record {
   userId     String     @map("user_id") @db.Uuid
   ts         DateTime   @db.Timestamptz
   dayKey     String     @map("day_key")
+  /// Optional visual variant; null preserves the original seven shapes.
+  shapeVariant String? @map("shape_variant")
   shape      Int
   feeling    Int?
   durationS  Int?       @map("duration_s")
@@ -96,11 +98,12 @@ model Reaction {
   text      String? @db.VarChar(40)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  @@unique([recordId, fromUser])
+  @@index([recordId, fromUser])
   @@map("reaction")
 }
 
 model Team {
+  chatSeq Int @default(0)
   anniversary DateTime? @db.Date
   enrollments CompetitionEnrollment[]
   events          HallEvent[]       @relation("HallEvent_team")
@@ -625,4 +628,79 @@ model BackgroundTask {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
   @@index([status,nextRunAt])
   @@map("background_task")
+}
+
+model TeamEntitlement {
+ id String @id @default(uuid()) @db.Uuid
+ teamId String @map("team_id") @db.Uuid
+ itemId String @map("item_id")
+ sourceKey String @unique @map("source_key")
+ expireAt DateTime? @map("expire_at") @db.Timestamptz
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+ @@index([teamId,itemId])
+ @@map("team_entitlement")
+}
+
+/// Messages are scoped to a current membership and retained for 30 days.
+model TeamChatMessage {
+  id String @id @default(uuid()) @db.Uuid
+  teamId String @db.Uuid
+  userId String @db.Uuid
+  clientId String @db.VarChar(100)
+  seq Int
+  text String? @db.VarChar(200)
+  sticker Int?
+  createdAt DateTime @db.Timestamptz
+  hiddenAt DateTime? @db.Timestamptz
+  @@unique([teamId, seq])
+  @@unique([userId, clientId])
+  @@index([teamId, createdAt])
+}
+
+/// One cursor per membership incarnation; rejoining never inherits old access.
+model TeamChatState {
+  episode Int @default(0)
+  memberId String @id @db.Uuid
+  readSeq Int @default(0)
+  activeAt DateTime? @db.Timestamptz
+  notify Boolean @default(false)
+  @@map("team_chat_state")
+}
+
+/// Private conversation bound to two membership incarnations; no historical backfill.
+model DirectChat {
+  id String @id @default(uuid()) @db.Uuid
+  teamId String @db.Uuid
+  memberA String @db.Uuid
+  memberB String @db.Uuid
+  seq Int @default(0)
+  createdAt DateTime @db.Timestamptz
+  @@unique([memberA, memberB])
+  @@index([teamId])
+}
+/// Private content expires after 30 days. Report evidence is stored separately.
+model DirectMessage {
+  id String @id @default(uuid()) @db.Uuid
+  chatId String @db.Uuid
+  userId String @db.Uuid
+  clientId String @db.VarChar(100)
+  seq Int
+  text String? @db.VarChar(200)
+  sticker Int?
+  createdAt DateTime @db.Timestamptz
+  hiddenAt DateTime? @db.Timestamptz
+  @@unique([chatId, seq])
+  @@unique([userId, clientId])
+  @@index([chatId, createdAt])
+}
+/// Cursor and notification episode belong to a specific private conversation.
+model DirectChatState {
+  id String @id @default(uuid()) @db.Uuid
+  chatId String @db.Uuid
+  userId String @db.Uuid
+  readSeq Int @default(0)
+  activeAt DateTime? @db.Timestamptz
+  notify Boolean @default(false)
+  episode Int @default(0)
+  @@unique([chatId, userId])
 }

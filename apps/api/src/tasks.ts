@@ -5,7 +5,9 @@ import {Lease} from './lease';
 export class Tasks {
  constructor(private db:Db){}
  async run(key:string,kind:string,work:(check:()=>void)=>Promise<'complete'|'pending'>,now:Date,intervalMs=60000){
-  await this.db.backgroundTask.upsert({where:{key},create:{key,kind,nextRunAt:now},update:{}});
+  // Prisma's empty-update upsert can read before inserting. Let PostgreSQL resolve
+  // concurrent first arrivals without resetting an existing task's retry state.
+  await this.db.backgroundTask.createMany({data:[{key,kind,nextRunAt:now}],skipDuplicates:true});
   const lease=await Lease.acquire(this.db.redis,'task:'+key);if(!lease)return false;
   try{
    const runToken=randomUUID();

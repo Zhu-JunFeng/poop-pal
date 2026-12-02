@@ -1,5 +1,18 @@
 import {createHash,createHmac,createCipheriv,createDecipheriv,randomBytes,timingSafeEqual} from 'node:crypto';import {z} from 'zod';import {Db} from './db';import type {Wechat} from './wechat';import {config} from './config';import {ensure,BizError} from './errors';import {Order,RefundRequest} from '@prisma/client';import {PaymentReceipt} from './payments';
-export function paymentConfig(){const enabled=process.env.PAYMENT_ENABLED==='true'&&process.env.PAYMENT_CONTRACT_VERIFIED==='true';return {enabled:enabled&&config.WX_MOCK!=='true',offerId:process.env.WX_PAY_OFFER_ID||'',appKey:process.env.WX_PAY_APP_KEY||'',pushToken:process.env.WX_PAY_PUSH_TOKEN||'',aesKey:process.env.WX_PAY_ENCODING_AES_KEY||'',environment:process.env.WX_PAY_ENV==='0'?0:1};}
+export function paymentConfig(){
+ const offerId=process.env.WX_PAY_OFFER_ID||'',appKey=process.env.WX_PAY_APP_KEY||'',pushToken=process.env.WX_PAY_PUSH_TOKEN||'',aesKey=process.env.WX_PAY_ENCODING_AES_KEY||'';
+ const environment=process.env.WX_PAY_ENV==='0'?0:1;
+ const configured=!!(offerId&&appKey&&pushToken&&/^[A-Za-z0-9+/]{43}$/.test(aesKey)&&config.WX_APPID)&&['0','1'].includes(process.env.WX_PAY_ENV||'')&&(config.APP_ENV!=='prod'||environment===0);
+ return {enabled:configured&&process.env.PAYMENT_ENABLED==='true'&&process.env.PAYMENT_CONTRACT_VERIFIED==='true'&&config.WX_MOCK!=='true',offerId,appKey,pushToken,aesKey,environment};
+}
+// Refresh only the payment signing session; never switch the authenticated account.
+export async function refreshPaymentSession(wx:Pick<Wechat,'login'>,openid:string,body:unknown){
+ const {code}=z.object({code:z.string().min(1).max(200)}).strict().parse(body);
+ const actual=await wx.login(code);
+ ensure(actual===openid,'微信账号与当前账号不一致，请退出后重新登录');
+ return {ready:true};
+}
+
 const sessionKey=()=>createHash('sha256').update(config.JWT_SECRET+':payment-session').digest();
 export function sealSession(value:string){const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',sessionKey(),iv);return Buffer.concat([iv,cipher.update(value),cipher.final(),cipher.getAuthTag()]).toString('base64');}
 export function unsealSession(value:string){const b=Buffer.from(value,'base64');ensure(b.length>28,'请重新登录');const decipher=createDecipheriv('aes-256-gcm',sessionKey(),b.subarray(0,12));decipher.setAuthTag(b.subarray(-16));return Buffer.concat([decipher.update(b.subarray(12,-16)),decipher.final()]).toString();}

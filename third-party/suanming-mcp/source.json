@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/Enoch666/suanming-mcp",
+  "commit": "f08ec272b6928af8faa79300f50b4d740ffbbd1f",
+  "license": "MIT",
+  "files": {
+    "LICENSE": {
+      "sha256": "217e95adcf526b922835c9909963e72d58c74fbb14fc2c75412e908d3a54adcc",
+      "url": "https://github.com/Enoch666/suanming-mcp/blob/f08ec272b6928af8faa79300f50b4d740ffbbd1f/LICENSE"
+    },
+    "src/data/qianwen.ts": {
+      "sha256": "9cfc14599cc725a70adf163836961308b43032b44a1d95a695267a9854c7efaf",
+      "url": "https://github.com/Enoch666/suanming-mcp/blob/f08ec272b6928af8faa79300f50b4d740ffbbd1f/src/data/qianwen.ts"
+    }
+  }
+}

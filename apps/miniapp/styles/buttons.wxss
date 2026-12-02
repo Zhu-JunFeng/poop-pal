@@ -1,0 +1,28 @@
+/* One geometry contract for native buttons. Content sets height; never line-height. */
+button:not([size='mini']){display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;width:auto;height:auto;line-height:1.4;padding:10px 12px;margin:0;text-align:center;white-space:normal;vertical-align:middle}
+button::after{border:0}
+.screen button.ui-action:not([size='mini']){display:inline-flex;align-items:center;justify-content:center;min-height:44px;height:auto;width:auto;padding:10px 12px;line-height:1.4;margin:0;align-self:auto}
+.screen button.primary:not([size='mini']),.screen button.ui-action.primary:not([size='mini']){display:flex;width:100%;min-height:48px;padding:12px 16px;line-height:1.4;align-self:stretch}
+.screen .row>button.primary:not([size='mini']){width:auto;flex:0 0 auto;align-self:center}
+.screen .stack{align-items:flex-start;gap:10px}
+.screen .stack>button:not([size='mini']){width:auto;max-width:100%}
+.screen .stack>button.primary:not([size='mini']){width:100%;align-self:stretch}
+.screen .row,.screen .team-actions,.screen .team-switch{gap:10px;flex-wrap:wrap;align-items:center}
+.screen button.ui-action+button.ui-action{margin-top:0}
+.screen>button.ui-action:not([size='mini']){display:inline-flex;margin-top:10px}
+.screen .grid>button.ui-action:not([size='mini']){width:100%;height:100%;align-self:stretch;margin:0}
+.screen .action-icon{display:block;width:20px;height:20px;flex:0 0 20px;margin:0}
+.screen .action-copy{line-height:1.4;min-width:0;text-align:center}
+.screen button.ui-back:not([size='mini']){min-height:44px;padding:10px 12px;line-height:1.4;align-self:center}
+.screen button.ui-compact:not([size='mini']){width:44px;height:44px;padding:10px;align-self:center}
+/* These controls intentionally have their own proportions or internal alignment. */
+.screen button.record-button.ui-action:not([size='mini']){width:100%;min-height:48px;height:auto;padding:12px 16px;align-self:stretch}
+.screen .record-button .action-copy{display:flex;align-items:center;justify-content:space-between;text-align:left;flex:1}
+.screen button.mascot-touch.ui-action:not([size='mini']){display:block;width:440rpx;height:400rpx;min-height:0;padding:0;margin:0;background:transparent;border:0}
+.screen .reaction-grid>button.ui-choice:not([size='mini']){display:flex;flex-direction:column;width:100%;padding:10px 2px;align-self:stretch}
+.screen .reply-presets>button:not([size='mini']){width:auto;padding:10px 12px;min-height:44px}
+.screen button[loading]:not([size='mini']){gap:8px}
+
+.screen .button-group{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}.screen .button-group>button.ui-action:not([size='mini']){margin:0;align-self:center}
+
+button.ui-back-arrow{display:flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;margin:0;background:transparent!important;box-shadow:none!important;border:0;border-radius:12px}button.ui-back-arrow::after,button.ui-back-arrow::before{display:none}button.ui-back-arrow image{width:22px;height:22px;flex:none}

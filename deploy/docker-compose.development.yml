@@ -1,0 +1,64 @@
+name: tongtong-development
+x-app: &app
+  image: ${TONGTONG_DEVELOPMENT_IMAGE:-tongtong-api:perf-27}
+  env_file: /opt/tongtong/development/app.env
+  environment:
+    APP_ENV: local
+    WX_MOCK: 'true'
+    PAYMENT_ENABLED: 'false'
+    LISTEN_HOST: 0.0.0.0
+    PORT: 3100
+  user: '1000:1000'
+  read_only: true
+  tmpfs: ['/tmp:size=64m,mode=1777']
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  mem_limit: 512m
+  logging: {driver: json-file, options: {max-size: '10m', max-file: '2'}}
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  postgres:
+    image: postgres:16-alpine
+    env_file: /opt/tongtong/development/postgres.env
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tongtong_demo -d tongtong_demo']
+      interval: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '64mb', '--maxmemory-policy', 'noeviction']
+    volumes: ['redisdata:/data']
+    mem_limit: 128m
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      retries: 30
+  setup:
+    <<: *app
+    profiles: [tools]
+    environment:
+      APP_ENV: local
+      WX_MOCK: 'true'
+      SERVER_DEMO_SEED: approved
+    volumes: ['/opt/tongtong/development/server-demo.cjs:/app/scripts/server-demo.cjs:ro']
+    command: ['sh', '-ec', 'node apps/api/node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma && node apps/api/node_modules/tsx/dist/cli.mjs apps/api/prisma/seed.ts && node scripts/server-demo.cjs']
+  api:
+    <<: *app
+    command: ['node', 'apps/api/dist/src/main.js']
+    # Nginx never proxies this port. Access from the Mac through SSH only.
+    ports: ['127.0.0.1:3101:3100']
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:3100/health").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+volumes:
+  pgdata:
+  redisdata:

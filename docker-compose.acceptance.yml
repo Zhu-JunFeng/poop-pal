@@ -1,0 +1,45 @@
+services:
+  postgres:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: acceptance
+      POSTGRES_PASSWORD: acceptance_only
+      POSTGRES_DB: acceptance
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U acceptance -d acceptance']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  redis:
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    image: redis:7-alpine
+    network_mode: service:postgres
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  checks:
+    image: tongtong-api:${TONGTONG_TAG:-acceptance}
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build: .
+    network_mode: service:postgres
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    environment:
+      APP_ENV: local
+      DATABASE_URL: postgresql://acceptance:acceptance_only@127.0.0.1:5432/acceptance?schema=public
+      REDIS_URL: redis://127.0.0.1:6379/0
+      JWT_SECRET: acceptance-only-do-not-use-for-production
+      WX_MOCK: 'true'
+      WX_APPID: wx1a2269f86744bbdf
+      PAYMENT_ENABLED: 'false'
+      PAYMENT_CONTRACT_VERIFIED: 'false'
+      PORT: 3100
+    volumes:
+      - ./docs/implementation/target-runtime:/evidence
+    command: ['sh', 'scripts/acceptance-container.sh']

@@ -8,6 +8,14 @@ async function main(){assert(process.env.DATABASE_URL?.includes('schema=sharing_
  assert.equal((await call('/scene/missing/events',{action:'open'})).status,404);
  const join=await call('/teams/join',{code:team.data.team.code,scene},tokens[1]);assert.equal(join.status,200);assert.equal(join.data.needApproval,true);assert.equal(await db.shareEvent.count({where:{scene,action:'join'}}),0);
  assert.equal((await call('/teams/'+team.data.team.id+'/approve',{userId:users[1].id,accept:true},tokens[0])).status,200);assert.equal(await db.shareEvent.count({where:{scene,action:'join'}}),1);
- assert.equal(await db.shareEvent.count({where:{scene}}),3);console.log({run,passed:12,scope:'guest open/test completion dedupe; join recorded only after approval; invalid public action and scene rejected'});
+ assert.equal(await db.shareEvent.count({where:{scene}}),3);
+ const cardKey=randomUUID(),firstCard=await call('/cards',{kind:'fortune'},tokens[0],cardKey);
+ assert.equal(firstCard.status,200);assert.equal(firstCard.data.code.mock,true);
+ const cached=await db.idempotency.findUniqueOrThrow({where:{key:users[0].id+':'+cardKey}});
+ assert.equal((cached.response as {code?:unknown}).code,undefined);
+ const repeatedCard=await call('/cards',{kind:'fortune'},tokens[0],cardKey);
+ assert.equal(repeatedCard.data.scene,firstCard.data.scene);assert.equal(repeatedCard.data.code.mock,true);
+ assert.equal(await db.share.count({where:{scene:firstCard.data.scene}}),1);
+ console.log({run,passed:18,scope:'guest events; approved joins; card metadata committed independently of code generation; retry reuses scene'});
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{server?.kill('SIGTERM');await db.onModuleDestroy();});

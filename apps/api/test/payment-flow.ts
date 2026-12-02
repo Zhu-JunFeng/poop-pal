@@ -12,6 +12,12 @@ async function main(){assert(process.env.DATABASE_URL?.includes('schema=payment_
  const wrong=encrypted({...refund,MchOrderId:'wrong'});await assert.rejects(flow.push(wrong.query,wrong.body,now));
  const fail=encrypted({...refund,RetCode:1});await flow.push(fail.query,fail.body,now);assert.equal((await db.refundRequest.findUniqueOrThrow({where:{id:request.id}})).status,'failed');
  const success=encrypted(refund);await flow.push(success.query,success.body,now);await flow.push(success.query,success.body,now);await flow.push(fail.query,fail.body,now);assert.equal((await db.refundRequest.findUniqueOrThrow({where:{id:request.id}})).status,'succeeded');assert.equal((await db.order.findUniqueOrThrow({where:{id:order.id}})).status,'refunded');assert.equal((await db.order.findUniqueOrThrow({where:{id:order.id}})).deliveryError,null);assert.equal(+(await db.entitlement.findFirstOrThrow()).expireAt!,+now);
- console.log({run,passed:11,evidence:'Encrypted local contract fixtures with injected query adapter; no actual payment or provider notification'});
+ await db.refundRequest.delete({where:{id:request.id}});
+ adapter.query=async()=>{throw Error('Refunded order must not query payment');};
+ adapter.queryRefund=async()=>{throw Error('Refunded order must not query refund');};
+ assert.deepEqual(await flow.refresh(user.id,order.id,now),{status:'refunded',confirmed:false});
+ await assert.rejects(flow.refresh(randomUUID(),order.id,now));
+ assert.equal((await db.order.findUniqueOrThrow({where:{id:order.id}})).status,'refunded');
+ console.log({run,passed:14,evidence:'Encrypted local contract fixtures with injected query adapter; no actual payment or provider notification'});
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>db.onModuleDestroy());

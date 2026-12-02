@@ -1,10 +1,10 @@
 import automator from 'miniprogram-automator';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {randomUUID} from 'node:crypto';
-const run='phase2_'+randomUUID().slice(0,8),output='docs/implementation/native-ui';await fs.mkdir(output,{recursive:true});
-const mp=await automator.connect({wsEndpoint:'ws://127.0.0.1:9421'});const checks=[];let modalMock=false;
+const run='phase2_'+randomUUID().slice(0,8),output=(process.env.TEST_EVIDENCE_DIR||'docs/implementation/native-ui');await fs.mkdir(output,{recursive:true});
+const mp=await automator.connect({wsEndpoint:process.env.TEST_WECHAT_WS||'ws://127.0.0.1:9421'});const checks=[];let modalMock=false;
 async function until(fn,label){const end=Date.now()+20000;while(Date.now()<end){if(await fn())return;await new Promise(r=>setTimeout(r,150));}throw Error('Timed out: '+label);}
 async function ready(p){await until(async()=>await p.data('loading')===false,'page loaded');assert.equal(await p.data('error'),'');return p;}
 async function pageAt(path){await until(async()=>(await mp.currentPage())?.path===path,path);return ready(await mp.currentPage());}
-async function api(path,method='GET',body,token){const r=await fetch('http://127.0.0.1:3100/api/v1'+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(method==='GET'?{}:{'Idempotency-Key':randomUUID()})},...(method==='GET'?{}:{body:JSON.stringify(body||{})})});const result=await r.json();assert.equal(r.status,200,path+': '+result.message);return result.data;}
+async function api(path,method='GET',body,token){const r=await fetch((process.env.TEST_API_BASE||'http://127.0.0.1:3100/api/v1')+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(method==='GET'?{}:{'Idempotency-Key':randomUUID()})},...(method==='GET'?{}:{body:JSON.stringify(body||{})})});const result=await r.json();assert.equal(r.status,200,path+': '+result.message);return result.data;}
 const backup=await mp.evaluate(()=>{const keys=wx.getStorageInfoSync().keys.filter(k=>k.startsWith('cache:')||['token','refreshToken','localAccount','theme','reduceMotion','personaDraft'].includes(k));return keys.map(k=>[k,wx.getStorageSync(k)]);});
 try{
  const [a,b]=await Promise.all(['a','b'].map(n=>api('/auth/login','POST',{code:'local:'+run+n})));

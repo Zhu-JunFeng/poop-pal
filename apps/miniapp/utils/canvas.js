@@ -1,3 +1,4 @@
+const { shapeLook } = require('../shared/index');
 const { paintShape } = require('./shapes');
 const { paintCharacter } = require('./mascot');
 const { crest } = require('../shared/index');
@@ -22,7 +23,7 @@ async function draw(canvas, card) {
     canvas.height = 1000;
     const ctx = canvas.getContext('2d');
     const look=card.appearance||{},catalog=require('../shared/rewards-v1');
-    const palette={...light,lemon:(catalog.items.find(x=>x.id===look.card)||{}).color||light.lemon};
+    const palette={...light,lemon:(catalog.items.find(x=>x.id===(card.kind==='report'?look.report:look.card))||{}).color||light.lemon};
     ctx.fillStyle = palette.paper;
     ctx.fillRect(0, 0, 750, 1000);
     ctx.fillStyle = palette.ink;
@@ -38,7 +39,7 @@ async function draw(canvas, card) {
         crest(p.crestSeed).cells.forEach(([x, y]) => ctx.fillRect(267 + x * 18, 246 + y * 18, 18, 18));
     }
     else if (p.shape) {
-        drawShape(ctx, p.shape);
+        drawShape(ctx, shapeLook(p.shape, p.shapeVariant).artId || p.shape);
     }
     else if(card.kind==='couple'){paintCharacter(ctx,'heart',180,230,210,look.skin,look.hat);paintCharacter(ctx,'buddy',380,230,210);}
     else {
@@ -46,6 +47,7 @@ async function draw(canvas, card) {
     }
     if (p.crestSeed !== undefined || p.shape) paintCharacter(ctx, p.crestSeed !== undefined ? 'buddy' : 'hello', 530, 285, 145,look.skin,look.hat);
     ctx.fillStyle = palette.ink;
+    if(card.kind==='report'&&look.report==='report-journal'){ctx.save();ctx.strokeStyle='#DDE6BD';ctx.lineWidth=1;for(let y=510;y<810;y+=55){ctx.beginPath();ctx.moveTo(45,y);ctx.lineTo(705,y);ctx.stroke();}ctx.restore();}
     if (card.kind === 'report') {
         const r = p.report;
         wrap(ctx, r.summary, 48, 485, 650, 30, 44, 2);

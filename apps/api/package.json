@@ -30,7 +30,11 @@
     "test:record_lock": "tsx test/record-lock.ts",
     "test:sharing": "tsx test/sharing.ts",
     "test:boss": "tsx test/boss.ts",
-    "test:payment_flow": "tsx test/payment-flow.ts"
+    "test:payment_flow": "tsx test/payment-flow.ts",
+    "test:cards": "tsx test/cards.ts",
+    "test:perf_rules": "tsx test/performance-regression.ts",
+    "test:reactions": "tsx test/reactions.ts",
+    "test:chat": "tsx test/chat.ts"
   },
   "dependencies": {
     "@tongtong/shared": "workspace:*",
